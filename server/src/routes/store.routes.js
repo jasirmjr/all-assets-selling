@@ -1,0 +1,113 @@
+// Public storefront API: products, link tracking, coupon check.
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import { prisma } from '../lib/prisma.js';
+import { notFound, parse } from '../lib/http.js';
+import { findActiveCoupon, quote } from '../services/pricing.service.js';
+
+const router = Router();
+
+// Fields safe to show the public (never downloadUrl)
+export const publicProductSelect = {
+  id: true,
+  title: true,
+  slug: true,
+  category: true,
+  shortDesc: true,
+  description: true,
+  price: true,
+  compareAtPrice: true,
+  couponPrice: true,
+  previewVideo: true,
+  thumbnail: true,
+};
+
+router.get('/products', async (req, res) => {
+  const where = { status: 'ACTIVE' };
+  if (req.query.category) where.category = String(req.query.category);
+  const products = await prisma.product.findMany({
+    where,
+    select: publicProductSelect,
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+  });
+  res.json({ products });
+});
+
+router.get('/products/:slug', async (req, res) => {
+  const product = await prisma.product.findFirst({
+    where: { slug: req.params.slug, status: 'ACTIVE' },
+    select: publicProductSelect,
+  });
+  if (!product) throw notFound('Product not found');
+  res.json({ product });
+});
+
+/** Records a visit from an influencer link. Called once when ?ref=CODE is seen. */
+router.post(
+  '/track/click',
+  rateLimit({ windowMs: 60 * 1000, limit: 60 }),
+  async (req, res) => {
+    const data = parse(
+      z.object({
+        ref: z.string().min(1).max(40),
+        visitorId: z.string().min(8).max(64),
+        productSlug: z.string().max(200).optional(),
+        landingPath: z.string().max(500).optional(),
+        referrer: z.string().max(500).optional(),
+      }),
+      req.body,
+    );
+    const influencer = await prisma.influencer.findUnique({ where: { code: data.ref.toUpperCase() } });
+    if (!influencer || influencer.status !== 'ACTIVE') return res.json({ tracked: false });
+
+    const product = data.productSlug
+      ? await prisma.product.findUnique({ where: { slug: data.productSlug }, select: { id: true } })
+      : null;
+
+    // Ignore repeat hits from the same visitor on the same link within 30 minutes
+    const recent = await prisma.click.findFirst({
+      where: {
+        influencerId: influencer.id,
+        visitorId: data.visitorId,
+        productId: product?.id ?? null,
+        createdAt: { gte: new Date(Date.now() - 30 * 60 * 1000) },
+      },
+      select: { id: true },
+    });
+    if (!recent) {
+      await prisma.click.create({
+        data: {
+          influencerId: influencer.id,
+          productId: product?.id,
+          visitorId: data.visitorId,
+          landingPath: data.landingPath,
+          referrer: data.referrer || null,
+          userAgent: req.get('user-agent')?.slice(0, 300),
+        },
+      });
+    }
+    res.json({ tracked: true, code: influencer.code });
+  },
+);
+
+/** Live price preview for the checkout form. */
+router.post('/coupon/check', rateLimit({ windowMs: 60 * 1000, limit: 30 }), async (req, res) => {
+  const { code, productId } = parse(
+    z.object({ code: z.string().min(1).max(40), productId: z.string() }),
+    req.body,
+  );
+  const product = await prisma.product.findFirst({ where: { id: productId, status: 'ACTIVE' } });
+  if (!product) throw notFound('Product not found');
+  if (!(await findActiveCoupon(code))) return res.json({ valid: false });
+  const q = await quote({ product, couponCode: code });
+  res.json({
+    valid: true,
+    code: q.couponCode,
+    listPrice: q.listPrice,
+    discountAmount: q.discountAmount,
+    amount: q.amount,
+  });
+});
+
+export default router;

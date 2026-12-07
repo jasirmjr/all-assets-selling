@@ -1,0 +1,131 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { ArrowLeft, Download, ShieldCheck, Zap } from 'lucide-react';
+import { useFetch } from '../../hooks/useFetch';
+import { CATEGORIES, formatINR } from '../../lib/format';
+import VideoPreview from '../../components/store/VideoPreview';
+import { useBuyNow } from '../../hooks/useBuyNow';
+import { api } from '../../api/client';
+import Button from '../../components/ui/Button';
+import { EmptyState, Spinner } from '../../components/ui/Card';
+
+export default function ProductPage() {
+  const { slug } = useParams();
+  const { data, loading, error } = useFetch(`/products/${slug}`);
+  const { buy, buyingId } = useBuyNow();
+  // Optional coupon — never required to buy
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponError, setCouponError] = useState('');
+
+  const applyCoupon = async (e) => {
+    e.preventDefault();
+    setCouponError('');
+    try {
+      const r = await api.post('/coupon/check', { code: couponInput.trim(), productId: data.product.id });
+      if (r.valid) setCoupon(r);
+      else setCouponError('This coupon code is not valid');
+    } catch (err) {
+      setCouponError(err.message);
+    }
+  };
+
+  if (loading) return <Spinner />;
+  if (error)
+    return (
+      <EmptyState
+        title="Product not found"
+        description="It may have been removed."
+        action={<Link to="/" className="text-sm font-medium underline">Back to store</Link>}
+      />
+    );
+
+  const p = data.product;
+  const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900">
+        <ArrowLeft size={15} /> All products
+      </Link>
+
+      <div className="mt-6 grid gap-10 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <VideoPreview src={p.previewVideo} title={p.title} className="rounded-2xl shadow-lg shadow-brand-900/10" />
+        </div>
+
+        <div className="lg:col-span-2">
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{CATEGORIES[p.category]}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{p.title}</h1>
+          {p.shortDesc && <p className="mt-3 text-zinc-500">{p.shortDesc}</p>}
+
+          <div className="mt-6 flex items-baseline gap-3">
+            <span className={`text-3xl font-semibold ${coupon ? 'text-zinc-400 line-through decoration-2' : ''}`}>{formatINR(p.price)}</span>
+            {coupon && <span className="text-3xl font-semibold text-brand-700">{formatINR(coupon.amount)}</span>}
+          </div>
+          {offer > 0 && !coupon && (
+            <button
+              onClick={() => setShowCoupon(true)}
+              className="mt-3 flex w-full items-center justify-between rounded-xl bg-brand-50 px-4 py-2.5 text-left text-sm text-brand-800 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
+            >
+              <span>
+                Have a creator's coupon? Pay only <b>{formatINR(offer)}</b>
+              </span>
+              <span className="rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-brand-100">
+                -{Math.round((1 - offer / p.price) * 100)}%
+              </span>
+            </button>
+          )}
+
+          {coupon && (
+            <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+              <span>
+                <b>{coupon.code}</b> applied — you pay <b>{formatINR(coupon.amount)}</b>
+              </span>
+              <button onClick={() => setCoupon(null)} className="text-xs underline">Remove</button>
+            </div>
+          )}
+
+          <Button size="lg" className="mt-6 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
+            Buy now{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
+          </Button>
+
+          {!coupon &&
+            (showCoupon ? (
+              <form onSubmit={applyCoupon} className="mt-3">
+                <div className="flex gap-2">
+                  <input
+                    autoFocus
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Coupon code"
+                    className="h-10 flex-1 rounded-xl border border-zinc-200 px-3 text-sm uppercase outline-none focus:border-brand-500"
+                  />
+                  <Button type="submit" variant="secondary" disabled={!couponInput.trim()}>Apply</Button>
+                </div>
+                {couponError && <p className="mt-1 text-xs text-red-600">{couponError}</p>}
+              </form>
+            ) : (
+              <button onClick={() => setShowCoupon(true)} className="mt-3 block w-full text-center text-xs text-zinc-500 underline">
+                Have a coupon code?
+              </button>
+            ))}
+
+          <ul className="mt-8 space-y-3 text-sm text-zinc-600">
+            <li className="flex items-center gap-3"><Zap size={16} className="text-zinc-400" /> Instant download after payment</li>
+            <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-zinc-400" /> Secure checkout by Razorpay (UPI, cards, netbanking)</li>
+            <li className="flex items-center gap-3"><Download size={16} className="text-zinc-400" /> Lifetime access to your download link</li>
+          </ul>
+        </div>
+      </div>
+
+      {p.description && (
+        <div className="mt-12 max-w-3xl border-t border-zinc-100 pt-8">
+          <h2 className="text-lg font-semibold">What's inside</h2>
+          <p className="mt-3 whitespace-pre-line leading-relaxed text-zinc-600">{p.description}</p>
+        </div>
+      )}
+    </div>
+  );
+}

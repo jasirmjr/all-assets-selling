@@ -1,0 +1,184 @@
+// All money values are stored as integers in PAISE (₹1 = 100 paise),
+// which is exactly what Razorpay uses and avoids floating point errors.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("INFLUENCER") // ADMIN | INFLUENCER
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  influencer Influencer?
+  activities ActivityLog[]
+}
+
+model Influencer {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Unique referral code used in every link: /?ref=CODE  and  /p/slug?ref=CODE
+  code   String @unique
+  status String @default("PENDING") // PENDING | ACTIVE | SUSPENDED
+
+  // Default commission % on every sale (can be overridden per product in Promotion)
+  commissionRate Float @default(10)
+
+  // Personal coupon. Discount only applies when the buyer types the coupon.
+  couponCode      String? @unique
+  couponDiscount  Float   @default(0) // % off for the buyer
+  couponActive    Boolean @default(true)
+
+  phone          String?
+  instagram      String?
+  youtube        String?
+  payoutMethod   String? // UPI | BANK
+  upiId          String?
+  bankDetails    String?
+  notes          String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  promotions Promotion[]
+  clicks     Click[]
+  orders     Order[]
+  payouts    Payout[]
+}
+
+model Product {
+  id             String   @id @default(cuid())
+  title          String
+  slug           String   @unique
+  category       String // CLAUDE_SKILL | PREMIERE_PACK | AFTER_EFFECTS_PACK | LIGHTROOM_LUT | OTHER
+  shortDesc      String?
+  description    String?
+  price          Int // paise
+  compareAtPrice Int? // paise, shown as strike-through (legacy, not in the admin form)
+  couponPrice    Int? // paise: what the buyer pays with ANY active influencer coupon. null = coupon gives no discount
+  previewVideo   String? // YouTube/Vimeo/mp4 URL or /uploads/...
+  thumbnail      String?
+  downloadUrl    String? // private: only revealed after payment
+  status         String   @default("ACTIVE") // ACTIVE | DRAFT | ARCHIVED
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  promotions Promotion[]
+  clicks     Click[]
+  orders     Order[]
+}
+
+// Which influencer promotes which product (many-to-many),
+// with an optional product-specific commission override.
+model Promotion {
+  id             String     @id @default(cuid())
+  influencerId   String
+  influencer     Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  commissionRate Float? // null = use influencer default
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+
+  @@unique([influencerId, productId])
+}
+
+// One row per link visit
+model Click {
+  id           String     @id @default(cuid())
+  influencerId String
+  influencer   Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  productId    String?
+  product      Product?   @relation(fields: [productId], references: [id], onDelete: SetNull)
+  visitorId    String
+  landingPath  String?
+  referrer     String?
+  userAgent    String?
+  createdAt    DateTime   @default(now())
+
+  @@index([influencerId, createdAt])
+  @@index([productId])
+}
+
+model Order {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+
+  influencerId String?
+  influencer   Influencer? @relation(fields: [influencerId], references: [id], onDelete: SetNull)
+  source       String      @default("DIRECT") // DIRECT | LINK | COUPON
+  couponCode   String?
+  visitorId    String?
+
+  // Filled in from Razorpay after payment (buyer enters them in the Razorpay popup)
+  customerName  String?
+  customerEmail String?
+  customerPhone String?
+
+  listPrice        Int // paise
+  discountAmount   Int   @default(0)
+  amount           Int // paid by customer
+  commissionRate   Float @default(0) // snapshot at time of order
+  commissionAmount Int   @default(0)
+
+  status            String    @default("CREATED") // CREATED | PAID | FAILED | REFUNDED
+  razorpayOrderId   String?   @unique
+  razorpayPaymentId String?
+  downloadToken     String    @unique @default(cuid())
+  downloadCount     Int       @default(0)
+  emailSentAt       DateTime? // receipt email with the download link
+  refundedAt        DateTime? // when the order was marked refunded (commission reversed on this date)
+  refundReason      String?
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([influencerId, status])
+  @@index([status, createdAt])
+}
+
+// Manual commission payments from admin to influencer
+model Payout {
+  id           String     @id @default(cuid())
+  influencerId String
+  influencer   Influencer @relation(fields: [influencerId], references: [id], onDelete: Cascade)
+  amount       Int // paise
+  method       String // UPI | BANK | CASH | OTHER
+  reference    String? // UTR / transaction id
+  note         String?
+  paidAt       DateTime   @default(now())
+  // Payouts are never deleted, only voided, so the payment history stays complete
+  status       String     @default("PAID") // PAID | VOID
+  voidedAt     DateTime?
+  voidReason   String?
+  createdAt    DateTime   @default(now())
+
+  @@index([influencerId, paidAt])
+}
+
+// Simple audit trail: price changes, commission changes, payouts, etc.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  entity    String // PRODUCT | INFLUENCER | PAYOUT | ORDER | PROMOTION
+  entityId  String?
+  action    String
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

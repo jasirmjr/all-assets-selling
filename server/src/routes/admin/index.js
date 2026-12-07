@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import { requireAuth, requireAdmin } from '../../middleware/auth.js';
+import products from './products.routes.js';
+import influencers from './influencers.routes.js';
+import orders from './orders.routes.js';
+import payouts from './payouts.routes.js';
+import reports from './reports.routes.js';
+import upload from './upload.routes.js';
+
+const router = Router();
+
+router.use(requireAuth, requireAdmin);
+router.use('/products', products);
+router.use('/influencers', influencers);
+router.use('/orders', orders);
+router.use('/payouts', payouts);
+router.use('/reports', reports);
+router.use('/upload', upload);
+
+export default router;

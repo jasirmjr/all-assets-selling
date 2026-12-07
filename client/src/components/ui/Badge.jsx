@@ -1,0 +1,48 @@
+// Status shown as plain coloured text (no pill background), used across all tables
+const tones = {
+  green: 'text-emerald-700',
+  yellow: 'text-amber-700',
+  red: 'text-red-600',
+  blue: 'text-sky-700',
+  violet: 'text-brand-600',
+  pink: 'text-pink-700',
+  gray: 'text-zinc-500',
+};
+
+// Status -> colour
+const statusTone = {
+  ACTIVE: 'green',
+  PAID: 'green',
+  PENDING: 'yellow',
+  CREATED: 'yellow',
+  DRAFT: 'gray',
+  ARCHIVED: 'gray',
+  SUSPENDED: 'red',
+  FAILED: 'red',
+  REFUNDED: 'red',
+  VOID: 'gray',
+  COUPON: 'violet',
+  LINK: 'violet',
+  DIRECT: 'gray',
+  // Ledger entry types
+  SALE: 'green',
+  REFUND: 'red',
+  COMMISSION: 'green',
+  REVERSAL: 'red',
+  PAYOUT: 'violet',
+  PAYOUT_VOID: 'gray',
+};
+
+const labels = {
+  PAYOUT_VOID: 'Payout voided',
+  CREATED: 'Not paid',
+};
+
+export default function Badge({ tone, children }) {
+  const t = tone || statusTone[children] || 'gray';
+  const text =
+    typeof children === 'string'
+      ? labels[children] || children.charAt(0) + children.slice(1).toLowerCase().replace(/_/g, ' ')
+      : children;
+  return <span className={`text-xs font-semibold ${tones[t]}`}>{text}</span>;
+}
