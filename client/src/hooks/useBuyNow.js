@@ -53,9 +53,9 @@ export function useBuyNow() {
           order_id: order.razorpayOrderId,
           amount: order.amount,
           currency: order.currency,
-          name: 'Asset Store',
+          name: 'Prekit',
           description: order.productTitle,
-          theme: { color: '#18181b' },
+          theme: { color: '#7c3aed' },
           handler: async (response) => {
             try {
               const { token } = await api.post('/checkout/verify', response);

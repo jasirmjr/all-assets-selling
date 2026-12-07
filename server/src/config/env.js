@@ -24,7 +24,7 @@ export const env = {
     webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
   },
   referralWindowDays: Number(process.env.REFERRAL_WINDOW_DAYS) || 30,
-  storeName: process.env.STORE_NAME || 'Asset Store',
+  storeName: process.env.STORE_NAME || 'Prekit',
   supportEmail: process.env.SUPPORT_EMAIL || '',
   smtp: {
     host: process.env.SMTP_HOST || '',

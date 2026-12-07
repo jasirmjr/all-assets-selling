@@ -1,5 +1,5 @@
 {
-  "name": "asset-store-server",
+  "name": "prekit-server",
   "private": true,
   "type": "module",
   "scripts": {

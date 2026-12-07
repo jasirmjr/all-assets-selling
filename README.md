@@ -1,4 +1,4 @@
-# Asset Store
+# Prekit
 
 Sell Claude skills, Premiere Pro / After Effects packs and Lightroom LUTs, with an influencer
 affiliate system (tracking links, coupons, commissions and manual payouts) and Razorpay checkout.

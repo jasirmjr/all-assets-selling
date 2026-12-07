@@ -1,57 +1,125 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Clapperboard, Film, Palette, Bot, LayoutGrid, Package } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
 import { CATEGORIES } from '../../lib/format';
 import ProductCard from '../../components/store/ProductCard';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { EmptyState, ErrorBox, Spinner } from '../../components/ui/Card';
 
+const CATEGORY_ICONS = {
+  '': LayoutGrid,
+  CLAUDE_SKILL: Bot,
+  PREMIERE_PACK: Clapperboard,
+  AFTER_EFFECTS_PACK: Film,
+  LIGHTROOM_LUT: Palette,
+  OTHER: Package,
+};
+
+const SORTS = {
+  featured: { label: 'Featured', fn: () => 0 },
+  priceAsc: { label: 'Price: low to high', fn: (a, b) => a.price - b.price },
+  priceDesc: { label: 'Price: high to low', fn: (a, b) => b.price - a.price },
+  offer: { label: 'Biggest coupon discount', fn: (a, b) => discount(b) - discount(a) },
+  name: { label: 'Name: A to Z', fn: (a, b) => a.title.localeCompare(b.title) },
+};
+
+function discount(p) {
+  return p.couponPrice && p.couponPrice < p.price ? 1 - p.couponPrice / p.price : 0;
+}
+
 export default function Home() {
   const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('featured');
   const { buy, buyingId } = useBuyNow();
-  const { data, loading, error } = useFetch(`/products${category ? `?category=${category}` : ''}`);
+  // Load everything once; category filtering and sorting happen instantly in the browser
+  const { data, loading, error } = useFetch('/products');
+  const all = data?.products || [];
+
+  const counts = useMemo(() => {
+    const c = { '': all.length };
+    for (const p of all) c[p.category] = (c[p.category] || 0) + 1;
+    return c;
+  }, [all]);
+
+  const products = useMemo(() => {
+    return all.filter((p) => !category || p.category === category).sort(SORTS[sort].fn);
+  }, [all, category, sort]);
+
+  // Only show categories that have products (plus "All")
+  const tabs = [['', 'All'], ...Object.entries(CATEGORIES).filter(([k]) => counts[k])];
 
   return (
     <>
-      <section className="bg-brand-800">
-        <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 sm:py-20">
-          <p className="text-sm font-medium text-brand-300">Claude Skills · Premiere Pro · After Effects · Lightroom</p>
-          <h1 className="mx-auto mt-3 max-w-2xl text-4xl font-semibold tracking-tight text-brand-50 sm:text-5xl">
+      {/* Full-width banner with violet light glowing behind the heading */}
+      <section className="violet-glow relative overflow-hidden border-b border-violet-400/20">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-fuchsia-300/80 via-violet-400/30 to-transparent" />
+        <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6 sm:py-14">
+          <h1 className="font-display relative text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
             Creator assets that save you hours.
           </h1>
-          <p className="mx-auto mt-4 max-w-xl text-brand-200">
-            Watch the preview, buy in one click, download instantly.
+          <p className="relative mx-auto mt-4 max-w-2xl text-violet-200/75">
+            Ready-made AI skills, editing packs, motion templates and colour presets built by working creators.
+            Watch the preview, buy in one click and start using it today.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="mb-8 flex gap-2 overflow-x-auto pb-1">
-          {[['', 'All'], ...Object.entries(CATEGORIES)].map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setCategory(key)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition ${
-                category === key ? 'bg-brand-700 text-white' : 'bg-white text-brand-700 ring-1 ring-inset ring-brand-100 hover:bg-brand-100'
-              }`}
+      <section className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6">
+        {/* Filter toolbar: categories + sort */}
+        <div className="glass flex flex-col gap-2 rounded-2xl px-3 md:flex-row md:items-center md:justify-between">
+          <div className="flex gap-1 overflow-x-auto">
+            {tabs.map(([key, label]) => {
+              const Icon = CATEGORY_ICONS[key] || Package;
+              const active = category === key;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setCategory(key)}
+                  className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 text-sm font-semibold transition ${
+                    active ? 'border-violet-400 text-white' : 'border-transparent text-violet-200/60 hover:border-violet-400/40 hover:text-white'
+                  }`}
+                >
+                  <Icon size={16} className={active ? 'text-violet-300' : 'text-violet-300/50'} />
+                  {label}
+                  <span className={`text-xs font-medium ${active ? 'text-violet-300' : 'text-violet-300/40'}`}>{counts[key] || 0}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="flex items-center gap-2 pb-3 text-sm text-violet-200/60 md:pb-0">
+            <span className="whitespace-nowrap">Sort by</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="h-10 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-medium text-white outline-none focus:border-violet-400 [&>option]:bg-[#140b24]"
             >
-              {label}
-            </button>
-          ))}
+              {Object.entries(SORTS).map(([k, s]) => (
+                <option key={k} value={k}>{s.label}</option>
+              ))}
+            </select>
+          </label>
         </div>
+
+        <div className="h-6" />
 
         <ErrorBox error={error} />
         {loading ? (
-          <Spinner />
-        ) : data?.products.length ? (
+          <div className="glass rounded-2xl">
+            <Spinner />
+          </div>
+        ) : products.length ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {data.products.map((p) => (
+            {products.map((p) => (
               <ProductCard key={p.id} product={p} onBuy={() => buy(p)} buying={buyingId === p.id} />
             ))}
           </div>
         ) : (
-          <EmptyState title="No products here yet" description="Check back soon." />
+          <div className="glass rounded-2xl [&_p]:text-violet-100">
+            <EmptyState title="No products here yet" description="Check back soon." />
+          </div>
         )}
       </section>
     </>
   );
 }
+

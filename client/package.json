@@ -1,5 +1,5 @@
 {
-  "name": "asset-store-client",
+  "name": "prekit-client",
   "private": true,
   "type": "module",
   "scripts": {

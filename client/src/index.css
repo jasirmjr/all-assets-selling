@@ -20,6 +20,33 @@
 
   /* Page background behind cards */
   --color-canvas: #f4f8f5;
+
+  /* Headings on the landing page */
+  --font-display: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+  Violet night theme for the landing page (dark purple glass, glowing violet light).
+  Swaps the brand scale inside this element so buttons, tabs and badges there turn violet.
+*/
+.theme-violet {
+  --color-brand-50: #f5f3ff;
+  --color-brand-100: #ede9fe;
+  --color-brand-200: #ddd6fe;
+  --color-brand-300: #c4b5fd;
+  --color-brand-400: #a78bfa;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-brand-800: #2a1746;
+  --color-brand-900: #140b24;
+  /* Deep violet base with violet light pooling at the top and bottom of the page */
+  background-color: #150a2e;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgb(124 58 237 / 0.35), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 50% 100%, rgb(139 92 246 / 0.25), transparent 70%);
+  background-attachment: fixed;
+  color: #fff;
 }
 
 @layer base {
@@ -32,6 +59,17 @@
 }
 
 @layer components {
+  /* Frosted dark-glass panel, as in the violet theme */
+  .glass {
+    background-color: rgb(139 92 246 / 0.1);
+    border: 1px solid rgb(196 181 253 / 0.18);
+    backdrop-filter: blur(14px);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 20px 40px -20px rgb(76 29 149 / 0.6);
+  }
+  /* Soft violet light glowing from behind an element */
+  .violet-glow {
+    background-image: radial-gradient(ellipse 60% 80% at 50% 0%, rgb(168 85 247 / 0.55), rgb(124 58 237 / 0.15) 55%, transparent 80%);
+  }
   /* Tabular numbers keep money columns aligned */
   .num {
     font-variant-numeric: tabular-nums;
