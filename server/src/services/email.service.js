@@ -15,7 +15,7 @@ function layout(title, bodyHtml) {
   const support = env.supportEmail
     ? `Questions? Reply to this email or write to <a href="mailto:${esc(env.supportEmail)}" style="color:#52525b">${esc(env.supportEmail)}</a>.`
     : 'Questions? Just reply to this email.';
-  return `<!DOCTYPE html><html><body style="margin:0;background:#f4f8f5;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#18181b">
+  return `<!DOCTYPE html><html><body style="margin:0;background:#f6f4fb;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#18181b">
 <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 12px"><tr><td align="center">
 <table width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#fff;border-radius:12px;padding:32px">
 <tr><td>
@@ -27,7 +27,7 @@ ${bodyHtml}
 }
 
 const button = (href, label) =>
-  `<a href="${esc(href)}" style="display:inline-block;background:#235347;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px">${esc(label)}</a>`;
+  `<a href="${esc(href)}" style="display:inline-block;background:#7c3aed;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:8px">${esc(label)}</a>`;
 
 function receiptEmail(order) {
   const link = orderLink(order);
@@ -106,7 +106,7 @@ export async function sendOrderLinksTo(email) {
   const rows = orders
     .map(
       (o) =>
-        `<tr><td style="padding:10px 0;border-top:1px solid #e4e4e7">${esc(o.product.title)}</td><td align="right" style="padding:10px 0;border-top:1px solid #e4e4e7"><a href="${esc(orderLink(o))}" style="color:#235347;font-weight:600">Download</a></td></tr>`,
+        `<tr><td style="padding:10px 0;border-top:1px solid #e4e4e7">${esc(o.product.title)}</td><td align="right" style="padding:10px 0;border-top:1px solid #e4e4e7"><a href="${esc(orderLink(o))}" style="color:#7c3aed;font-weight:600">Download</a></td></tr>`,
     )
     .join('');
   const html = layout(

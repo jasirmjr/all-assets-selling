@@ -60,7 +60,7 @@ export function HeroCard({ label, value, sub, items = [], children, className = 
         {items.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[520px]">
             {items.map((it) => (
-              <div key={it.label} className="rounded-xl bg-brand-700 px-4 py-3 ring-1 ring-inset ring-brand-600">
+              <div key={it.label} className="rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
                 <p className="text-xs text-brand-300">{it.label}</p>
                 <p className="num mt-0.5 text-lg font-semibold">{it.value}</p>
               </div>
