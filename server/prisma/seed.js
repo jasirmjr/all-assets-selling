@@ -22,6 +22,9 @@ async function main() {
     console.log(`• Admin already exists: ${email}`);
   }
 
+  // `--no-demo` (npm run db:setup:live): create only the admin, no demo products or influencer
+  if (process.argv.includes('--no-demo')) return;
+
   // Demo content only on an empty store, so re-running seed is safe.
   if ((await prisma.product.count()) > 0) return;
 

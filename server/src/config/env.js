@@ -1,22 +1,29 @@
-const required = ['JWT_SECRET', 'DATABASE_URL'];
-for (const key of required) {
-  if (!process.env[key]) {
-    console.error(`Missing required env var: ${key}. Copy server/.env.example to server/.env`);
-    process.exit(1);
-  }
+// Configuration from environment variables (server/.env locally, Project Settings → Environment Variables on Vercel).
+// Misconfiguration throws at startup with a clear message (it shows in the terminal locally, or in Vercel's logs).
+function fail(message) {
+  console.error(`✖ ${message}`);
+  throw new Error(message);
+}
+
+for (const key of ['JWT_SECRET', 'DATABASE_URL']) {
+  if (!process.env[key]) fail(`Missing required env var: ${key}. Copy server/.env.example to server/.env (or add it in Vercel).`);
 }
 
 const isProd = process.env.NODE_ENV === 'production';
+const onVercel = Boolean(process.env.VERCEL);
 
 if (isProd && process.env.JWT_SECRET.startsWith('change-me')) {
-  console.error('Set a real JWT_SECRET before running in production.');
-  process.exit(1);
+  fail('Set a real JWT_SECRET before running in production.');
 }
+
+// On Vercel, fall back to the project's production domain when CLIENT_URL isn't set
+const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '';
 
 export const env = {
   isProd,
+  onVercel,
   port: Number(process.env.PORT) || 5000,
-  clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  clientUrl: (process.env.CLIENT_URL || vercelUrl || 'http://localhost:5173').replace(/\/$/, ''),
   jwtSecret: process.env.JWT_SECRET,
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID || '',
@@ -33,6 +40,8 @@ export const env = {
     pass: process.env.SMTP_PASS || '',
     from: process.env.MAIL_FROM || process.env.SMTP_USER || '',
   },
+  // Vercel Blob: set automatically when a Blob store is connected to the Vercel project
+  blobUploads: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
 };
 
 // Without SMTP settings, emails are printed to the server console instead of sent.
@@ -41,10 +50,14 @@ if (env.emailTestMode && isProd) {
   console.warn('⚠ SMTP_HOST is not set: buyers will NOT get their download link by email.');
 }
 
-// Without keys we run a simulated checkout so the whole flow can be tested locally.
-// Never allowed in production.
+// Without Razorpay keys, checkout is simulated so the whole flow can be tested.
+// In production this is refused, unless ALLOW_TEST_PAYMENTS=true is set on purpose for a trial deploy.
+// Remove ALLOW_TEST_PAYMENTS before going live: in test mode anyone can "buy" without paying.
 env.paymentTestMode = !env.razorpay.keyId || !env.razorpay.keySecret;
 if (env.paymentTestMode && isProd) {
-  console.error('RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are required in production.');
-  process.exit(1);
+  if (process.env.ALLOW_TEST_PAYMENTS === 'true') {
+    console.warn('⚠ ALLOW_TEST_PAYMENTS is on: checkout is SIMULATED. Add Razorpay keys and remove it before going live.');
+  } else {
+    fail('RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are required in production (or set ALLOW_TEST_PAYMENTS=true for a trial deploy).');
+  }
 }

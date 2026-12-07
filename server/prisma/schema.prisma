@@ -2,12 +2,16 @@
 // which is exactly what Razorpay uses and avoids floating point errors.
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "rhel-openssl-3.0.x"] // rhel = Vercel's servers
 }
 
+// Neon Postgres. DATABASE_URL = pooled connection (the app), DATABASE_URL_UNPOOLED = direct
+// connection (schema changes with `prisma db push`). These are the names Neon and Vercel's Neon integration use.
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model User {

@@ -12,11 +12,11 @@ server/   Express 5 + Prisma + SQLite     (API, Razorpay, tracking, commissions)
 
 ```bash
 npm run install:all      # installs root, server and client
-npm run setup            # creates the database + admin + demo data
+npm run setup            # creates the tables + admin + demo data (needs DATABASE_URL / DATABASE_URL_UNPOOLED, see below)
 npm run dev              # API on :5000, app on http://localhost:5173
 ```
 
-`server/.env` is created from `server/.env.example`. Edit it to change the admin login.
+Copy `server/.env.example` to `server/.env` and fill in the Neon Postgres URLs (a free Neon branch works well for development). Edit it to change the admin login.
 
 | Login | Email | Password |
 |---|---|---|
@@ -91,14 +91,36 @@ calculated on what the buyer actually paid, so a coupon sale earns commission on
    The webhook marks orders paid even if a buyer closes the tab right after paying.
 4. Test with Razorpay test cards or UPI, then switch to live keys.
 
-## Deploying
+## Deploying to Vercel
 
-1. `npm run build`. The Express server then serves `client/dist` itself, so you deploy a single Node app.
-2. Set `NODE_ENV=production`, a long random `JWT_SECRET`, `CLIENT_URL=https://your-domain` and the Razorpay keys.
-3. For production data, use Postgres: in `server/prisma/schema.prisma` set `provider = "postgresql"`,
-   point `DATABASE_URL` at it, then run `npm run db:setup --prefix server`.
-4. Uploaded videos are saved in `server/uploads`. If your host's disk isn't persistent (Render, Railway),
-   paste YouTube/Vimeo/Drive links instead, or move uploads to S3 or Cloudinary (`server/src/routes/admin/upload.routes.js`).
+The website and the API both run on Vercel from this repository (`vercel.json`, API function in `api/index.js`).
+Data lives in **Neon Postgres** and uploaded preview videos in **Vercel Blob**, because Vercel has no permanent disk.
+
+1. **Database (Neon, free):** create a project at neon.tech (or Vercel → Storage → Neon). Copy the
+   *pooled* connection string into `DATABASE_URL` and the *direct* one into `DATABASE_URL_UNPOOLED` in `server/.env`.
+2. **Create the tables and the admin** (from your computer, once):
+   `npm run db:setup:live --prefix server`. This creates only the admin (no demo products).
+   Use `npm run setup` instead if you want the demo data.
+3. **Import the project in Vercel:** Add New → Project → pick the GitHub repo. Keep the root folder;
+   `vercel.json` sets the install, build and output settings.
+4. **Environment variables** (Project → Settings → Environment Variables):
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the two Neon connection strings |
+   | `JWT_SECRET` | a long random string (not `change-me…`) |
+   | `CLIENT_URL` | your site address, e.g. `https://prekit.vercel.app` |
+   | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | live keys |
+   | `SMTP_*`, `MAIL_FROM`, `STORE_NAME`, `SUPPORT_EMAIL` | as in `server/.env` |
+   | `ALLOW_TEST_PAYMENTS=true` | *only* for a trial without Razorpay keys; remove before going live |
+
+5. **Uploads:** Project → Storage → Create → Blob, and connect it to the project. This adds
+   `BLOB_READ_WRITE_TOKEN`; the Upload button then sends videos straight to Blob (up to 200 MB).
+6. Redeploy. Check `https://your-site/api/health`: it should say `"uploads":"blob"`.
+7. Razorpay webhook URL: `https://your-site/api/webhooks/razorpay`.
+
+**Other hosts (VPS, Render):** `npm run build`, then `npm start`. The Express server serves `client/dist`
+itself, so it runs as a single Node app; uploads go to `server/uploads` there.
 
 ## Project map
 

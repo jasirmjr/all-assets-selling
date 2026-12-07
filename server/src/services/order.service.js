@@ -24,7 +24,8 @@ export async function markOrderPaid(razorpayOrderId, razorpayPaymentId, payment 
   }
 
   const order = await prisma.order.findUnique({ where: { razorpayOrderId } });
-  // Email the receipt + download link in the background (sent once, never blocks checkout)
-  if (order?.status === 'PAID') sendOrderReceipt(order.id).catch((e) => console.error('receipt email', e));
+  // Email the receipt + download link (sent once). Awaited because serverless hosts like Vercel
+  // may stop the function right after the response; sendOrderReceipt never throws on email errors.
+  if (order?.status === 'PAID') await sendOrderReceipt(order.id).catch((e) => console.error('receipt email', e));
   return order;
 }

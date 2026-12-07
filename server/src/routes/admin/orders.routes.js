@@ -17,7 +17,7 @@ router.get('/', async (req, res) => {
   if (q) {
     where.OR = [
       { customerEmail: { contains: String(q).toLowerCase() } },
-      { customerName: { contains: String(q) } },
+      { customerName: { contains: String(q), mode: 'insensitive' } },
       { customerPhone: { contains: String(q) } },
       { razorpayPaymentId: { contains: String(q) } },
     ];

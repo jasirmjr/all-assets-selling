@@ -29,7 +29,15 @@ export const api = {
   patch: (path, body) => request('PATCH', path, body),
   put: (path, body) => request('PUT', path, body ?? {}),
   del: (path) => request('DELETE', path),
-  upload: (file) => {
+  upload: async (file) => {
+    // Live site on Vercel: the file goes straight from the browser to Vercel Blob
+    // (Vercel functions can't receive large files). Locally it goes to the server's uploads folder.
+    const { uploads } = await request('GET', '/health');
+    if (uploads === 'blob') {
+      const { upload } = await import('@vercel/blob/client');
+      const blob = await upload(`previews/${file.name}`, file, { access: 'public', handleUploadUrl: '/api/uploads/blob' });
+      return { url: blob.url };
+    }
     const form = new FormData();
     form.append('file', file);
     return request('POST', '/admin/upload', form);
