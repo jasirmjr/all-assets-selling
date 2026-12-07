@@ -1,4 +1,4 @@
-// Local / single-server entry point. On Vercel, api/index.js serves the same app as a function.
+// Local / single-server entry point. On Vercel, the "server" service uses src/app.js directly (vercel.json).
 import app from './app.js';
 import { env } from './config/env.js';
 

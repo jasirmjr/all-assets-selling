@@ -93,7 +93,8 @@ calculated on what the buyer actually paid, so a coupon sale earns commission on
 
 ## Deploying to Vercel
 
-The website and the API both run on Vercel from this repository (`vercel.json`, API function in `api/index.js`).
+The website and the API deploy as one Vercel project with two services (`vercel.json`): `client` (the Vite site, public at `/`)
+and `server` (the Express API in `server/src/app.js`, public at `/api/*`). They share one domain, so no extra URLs are needed.
 Data lives in **Neon Postgres** and uploaded preview videos in **Vercel Blob**, because Vercel has no permanent disk.
 
 1. **Database (Neon, free):** create a project at neon.tech (or Vercel → Storage → Neon). Copy the
@@ -102,7 +103,7 @@ Data lives in **Neon Postgres** and uploaded preview videos in **Vercel Blob**, 
    `npm run db:setup:live --prefix server`. This creates only the admin (no demo products).
    Use `npm run setup` instead if you want the demo data.
 3. **Import the project in Vercel:** Add New → Project → pick the GitHub repo. Keep the root folder;
-   `vercel.json` sets the install, build and output settings.
+   `vercel.json` sets up both services and their build settings.
 4. **Environment variables** (Project → Settings → Environment Variables):
 
    | Variable | Value |

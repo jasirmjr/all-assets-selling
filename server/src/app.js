@@ -1,4 +1,4 @@
-// The Express app. Started by src/index.js locally, and served as a Vercel function by api/index.js.
+// The Express app. Started by src/index.js locally; on Vercel the "server" service runs this file (vercel.json).
 import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
