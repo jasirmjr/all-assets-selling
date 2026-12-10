@@ -3,8 +3,8 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { notFound, parse } from '../lib/http.js';
-import { findActiveCoupon, quote } from '../services/pricing.service.js';
+import { HttpError, notFound, parse } from '../lib/http.js';
+import { quote } from '../services/pricing.service.js';
 
 const router = Router();
 
@@ -99,8 +99,13 @@ router.post('/coupon/check', rateLimit({ windowMs: 60 * 1000, limit: 30 }), asyn
   );
   const product = await prisma.product.findFirst({ where: { id: productId, status: 'ACTIVE' } });
   if (!product) throw notFound('Product not found');
-  if (!(await findActiveCoupon(code))) return res.json({ valid: false });
-  const q = await quote({ product, couponCode: code });
+  let q;
+  try {
+    q = await quote({ product, couponCode: code });
+  } catch (e) {
+    if (e instanceof HttpError) return res.json({ valid: false, error: e.message });
+    throw e;
+  }
   res.json({
     valid: true,
     code: q.couponCode,

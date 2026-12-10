@@ -15,6 +15,7 @@ import AdminProducts from './pages/admin/Products';
 import AdminInfluencers from './pages/admin/Influencers';
 import AdminInfluencerDetail from './pages/admin/InfluencerDetail';
 import AdminTracking from './pages/admin/Tracking';
+import AdminCoupons from './pages/admin/Coupons';
 import AdminOrders from './pages/admin/Orders';
 import AdminPayouts from './pages/admin/Payouts';
 import AdminActivity from './pages/admin/Activity';
@@ -51,6 +52,7 @@ export default function App() {
         <Route path="influencers" element={<AdminInfluencers />} />
         <Route path="influencers/:id" element={<AdminInfluencerDetail />} />
         <Route path="tracking" element={<AdminTracking />} />
+        <Route path="coupons" element={<AdminCoupons />} />
         <Route path="orders" element={<AdminOrders />} />
         <Route path="payouts" element={<AdminPayouts />} />
         <Route path="activity" element={<AdminActivity />} />

@@ -6,6 +6,7 @@ import { HttpError, notFound, parse } from '../../lib/http.js';
 import { logActivity } from '../../services/activity.service.js';
 import { balances, dateRange, trackingReport } from '../../services/stats.service.js';
 import { influencerDaily, influencerStatement } from '../../services/ledger.service.js';
+import { listPromotions } from '../../services/promotion.service.js';
 
 const router = Router();
 
@@ -29,8 +30,8 @@ const profileSchema = z.object({
   email: z.string().trim().email(),
   status: z.enum(['PENDING', 'ACTIVE', 'SUSPENDED']),
   commissionRate: percent,
-  // One code for everything: buyers type it as a coupon, and links use it as /?ref=CODE
-  couponCode: code,
+  // Referral code used in their links (/?ref=CODE). Coupon codes are set per pack on each promotion.
+  code,
   phone: opt,
   instagram: opt,
   youtube: opt,
@@ -48,35 +49,57 @@ const splitUser = (data) => {
     if (userFields.includes(k)) user[k] = k === 'email' ? v.toLowerCase() : v;
     else influencer[k] = v;
   }
-  if (influencer.couponCode) influencer.code = influencer.couponCode;
   return { user, influencer };
 };
 
-/** Coupon codes double as link codes, so a new code must not clash with anyone else's. */
-async function assertCodeFree(codeValue, exceptId) {
-  const clash = await prisma.influencer.findFirst({
-    where: { id: exceptId ? { not: exceptId } : undefined, OR: [{ code: codeValue }, { couponCode: codeValue }] },
-    include: { user: { select: { name: true } } },
-  });
-  if (clash) throw new HttpError(409, `The code ${codeValue} is already used by ${clash.user.name}`);
+/**
+ * Every code (referral or coupon) belongs to exactly one influencer, so a code always tells us who earns.
+ * The same influencer may reuse their own code on several packs and as their referral code.
+ */
+async function assertCodeFree(codeValue, influencerId) {
+  const notMine = influencerId ? { not: influencerId } : undefined;
+  const [inf, promo] = await Promise.all([
+    prisma.influencer.findFirst({
+      where: { id: notMine, OR: [{ code: codeValue }, { couponCode: codeValue }] },
+      include: { user: { select: { name: true } } },
+    }),
+    prisma.promotion.findFirst({
+      where: { influencerId: notMine, couponCode: codeValue },
+      include: { influencer: { include: { user: { select: { name: true } } } } },
+    }),
+  ]);
+  const owner = inf?.user.name || promo?.influencer.user.name;
+  if (owner) throw new HttpError(409, `The code ${codeValue} is already used by ${owner}`);
 }
 
 router.get('/', async (_req, res) => {
-  const [influencers, bal, promoCounts] = await Promise.all([
+  const [influencers, bal, promos] = await Promise.all([
     prisma.influencer.findMany({
       include: { user: { select: { name: true, email: true } } },
       orderBy: { createdAt: 'desc' },
     }),
     balances(),
-    prisma.promotion.groupBy({ by: ['influencerId'], _count: true }),
+    prisma.promotion.findMany({ select: { influencerId: true, couponCode: true, active: true } }),
   ]);
-  const promos = new Map(promoCounts.map((p) => [p.influencerId, p._count]));
+  const byInf = new Map();
+  for (const p of promos) {
+    const r = byInf.get(p.influencerId) || { count: 0, active: 0, codes: new Set() };
+    r.count++;
+    if (p.active) r.active++;
+    if (p.couponCode) r.codes.add(p.couponCode);
+    byInf.set(p.influencerId, r);
+  }
   res.json({
-    influencers: influencers.map((i) => ({
-      ...i,
-      promotionsCount: promos.get(i.id) || 0,
-      balance: bal.get(i.id) || { earned: 0, paid: 0, pending: 0 },
-    })),
+    influencers: influencers.map((i) => {
+      const r = byInf.get(i.id);
+      return {
+        ...i,
+        promotionsCount: r?.count || 0,
+        activePromotions: r?.active || 0,
+        couponCodes: [...(r?.codes || [])].sort(),
+        balance: bal.get(i.id) || { earned: 0, paid: 0, pending: 0 },
+      };
+    }),
   });
 });
 
@@ -85,12 +108,11 @@ router.get('/:id', async (req, res) => {
     where: { id: req.params.id },
     include: {
       user: { select: { name: true, email: true } },
-      promotions: { include: { product: { select: { id: true, title: true, slug: true, status: true } } } },
       payouts: { orderBy: { paidAt: 'desc' } },
     },
   });
   if (!influencer) throw notFound('Influencer not found');
-  const [orders, report] = await Promise.all([
+  const [orders, report, promotions] = await Promise.all([
     prisma.order.findMany({
       where: { influencerId: influencer.id },
       include: { product: { select: { title: true } } },
@@ -98,8 +120,9 @@ router.get('/:id', async (req, res) => {
       take: 100,
     }),
     trackingReport({ influencerId: influencer.id }),
+    listPromotions({ influencerId: influencer.id }),
   ]);
-  res.json({ influencer, orders, stats: report.influencers[0], products: report.products });
+  res.json({ influencer: { ...influencer, promotions }, orders, stats: report.influencers[0], products: report.products });
 });
 
 router.get('/:id/statement', async (req, res) => {
@@ -122,7 +145,7 @@ router.post('/', async (req, res) => {
   );
   const { password, ...rest } = data;
   const { user, influencer } = splitUser(rest);
-  await assertCodeFree(influencer.couponCode);
+  await assertCodeFree(influencer.code);
   const created = await prisma.user.create({
     data: {
       ...user,
@@ -137,7 +160,7 @@ router.post('/', async (req, res) => {
     entity: 'INFLUENCER',
     entityId: created.influencer.id,
     action: 'CREATED',
-    message: `Added influencer ${created.name} (coupon ${influencer.couponCode}, ${influencer.commissionRate}% commission)`,
+    message: `Added influencer ${created.name} (code ${influencer.code}, ${influencer.commissionRate}% commission)`,
   });
   res.status(201).json({ influencer: created.influencer });
 });
@@ -149,7 +172,7 @@ router.patch('/:id', async (req, res) => {
 
   const { password, ...rest } = data;
   const { user, influencer } = splitUser(rest);
-  if (influencer.couponCode && influencer.couponCode !== before.couponCode) await assertCodeFree(influencer.couponCode, before.id);
+  if (influencer.code && influencer.code !== before.code) await assertCodeFree(influencer.code, before.id);
   if (password) user.passwordHash = await bcrypt.hash(password, 10);
 
   const updated = await prisma.influencer.update({
@@ -161,7 +184,7 @@ router.patch('/:id', async (req, res) => {
   const changes = [];
   const watch = {
     commissionRate: (v) => `${v}%`,
-    couponCode: (v) => v || 'none',
+    code: (v) => v || 'none',
     status: (v) => v,
   };
   for (const [k, fmt] of Object.entries(watch)) {
@@ -206,9 +229,25 @@ router.delete('/:id', async (req, res) => {
 
 /* ---------- Products this influencer promotes ---------- */
 
+const rupees = (paise) => `₹${(paise / 100).toLocaleString('en-IN')}`;
+// null or '' clears the date (checked BEFORE coercion: new Date(null) would be 1 Jan 1970)
+const dateOrNull = z.preprocess((v) => (v === '' ? null : v), z.union([z.null(), z.coerce.date()])).optional();
+
+/**
+ * Create or update the settings of one influencer x pack assignment.
+ * Fields left out keep their current value; null clears an optional setting.
+ */
 router.put('/:id/promotions/:productId', async (req, res) => {
-  const { commissionRate, active } = parse(
-    z.object({ commissionRate: percent.nullable().optional(), active: z.boolean().optional() }),
+  const data = parse(
+    z.object({
+      commissionRate: percent.nullable().optional(),
+      active: z.boolean().optional(),
+      couponCode: z.union([code, z.literal(''), z.null()]).optional().transform((v) => (v === '' ? null : v)),
+      couponPrice: z.number().int().min(100, 'minimum coupon price is ₹1').nullable().optional(),
+      startsAt: dateOrNull,
+      endsAt: dateOrNull,
+      maxUses: z.number().int().positive('usage limit must be at least 1').nullable().optional(),
+    }),
     req.body,
   );
   const [inf, product] = await Promise.all([
@@ -217,26 +256,59 @@ router.put('/:id/promotions/:productId', async (req, res) => {
   ]);
   if (!inf || !product) throw notFound();
   const key = { influencerId: inf.id, productId: product.id };
+  const before = await prisma.promotion.findUnique({ where: { influencerId_productId: key } });
+  const next = { ...before, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined)) };
+
+  if (next.couponCode && next.couponCode !== before?.couponCode) await assertCodeFree(next.couponCode, inf.id);
+  if (next.couponPrice != null && next.couponPrice >= product.price) {
+    throw new HttpError(400, `The coupon price for "${product.title}" must be lower than its price (${rupees(product.price)})`);
+  }
+  if (next.startsAt && next.endsAt && next.endsAt <= next.startsAt) throw new HttpError(400, 'The end date must be after the start date');
+
+  const fields = ['commissionRate', 'active', 'couponCode', 'couponPrice', 'startsAt', 'endsAt', 'maxUses'];
+  const values = Object.fromEntries(fields.filter((f) => data[f] !== undefined).map((f) => [f, data[f]]));
   const promotion = await prisma.promotion.upsert({
     where: { influencerId_productId: key },
-    create: { ...key, commissionRate: commissionRate ?? null, active: active ?? true },
-    update: { commissionRate, active },
+    create: { ...key, active: true, ...values },
+    update: values,
   });
+
+  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : null);
+  const summary = [
+    `commission ${promotion.commissionRate == null ? `default (${inf.commissionRate}%)` : `${promotion.commissionRate}%`}`,
+    promotion.couponCode
+      ? `coupon ${promotion.couponCode} at ${promotion.couponPrice != null ? rupees(promotion.couponPrice) : 'the pack offer price'}`
+      : 'no coupon',
+    promotion.startsAt || promotion.endsAt ? `valid ${day(promotion.startsAt) || 'now'} → ${day(promotion.endsAt) || 'no end'}` : null,
+    promotion.maxUses != null ? `limit ${promotion.maxUses} uses` : null,
+    promotion.active ? null : 'PAUSED',
+  ].filter(Boolean);
   await logActivity({
     actorId: req.user.id,
     entity: 'PROMOTION',
     entityId: promotion.id,
-    action: 'UPDATED',
-    message: `${inf.user.name} → "${product.title}": commission ${
-      promotion.commissionRate == null ? `default (${inf.commissionRate}%)` : `${promotion.commissionRate}%`
-    }${promotion.active ? '' : ', paused'}`,
+    action: before ? 'UPDATED' : 'CREATED',
+    message: `${inf.user.name} → "${product.title}": ${summary.join(', ')}`,
   });
   res.json({ promotion });
 });
 
 router.delete('/:id/promotions/:productId', async (req, res) => {
-  await prisma.promotion.delete({
+  const promo = await prisma.promotion.findUnique({
     where: { influencerId_productId: { influencerId: req.params.id, productId: req.params.productId } },
+    include: { product: { select: { title: true } }, influencer: { include: { user: { select: { name: true } } } } },
+  });
+  if (!promo) throw notFound();
+  // Keep the history of codes that already sold something: pause them instead
+  const sold = await prisma.order.count({ where: { promotionId: promo.id, status: { in: ['PAID', 'REFUNDED'] } } });
+  if (sold) throw new HttpError(400, `"${promo.product.title}" already has ${sold} sale(s) through ${promo.influencer.user.name}. Pause it instead so the history is kept.`);
+  await prisma.promotion.delete({ where: { id: promo.id } });
+  await logActivity({
+    actorId: req.user.id,
+    entity: 'PROMOTION',
+    entityId: promo.id,
+    action: 'DELETED',
+    message: `${promo.influencer.user.name} → "${promo.product.title}" removed${promo.couponCode ? ` (code ${promo.couponCode})` : ''}`,
   });
   res.json({ ok: true });
 });

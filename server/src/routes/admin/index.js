@@ -6,6 +6,7 @@ import orders from './orders.routes.js';
 import payouts from './payouts.routes.js';
 import reports from './reports.routes.js';
 import upload from './upload.routes.js';
+import coupons from './coupons.routes.js';
 
 const router = Router();
 
@@ -16,5 +17,6 @@ router.use('/orders', orders);
 router.use('/payouts', payouts);
 router.use('/reports', reports);
 router.use('/upload', upload);
+router.use('/coupons', coupons);
 
 export default router;

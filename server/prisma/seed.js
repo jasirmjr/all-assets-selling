@@ -81,7 +81,6 @@ async function main() {
           code: 'DEMO10',
           status: 'ACTIVE',
           commissionRate: 20,
-          couponCode: 'DEMO10',
           upiId: 'demo@upi',
           payoutMethod: 'UPI',
         },
@@ -91,7 +90,8 @@ async function main() {
   });
   const all = await prisma.product.findMany();
   await prisma.promotion.createMany({
-    data: all.map((p) => ({ influencerId: demo.influencer.id, productId: p.id })),
+    // The demo code works as a coupon on every demo pack
+    data: all.map((p) => ({ influencerId: demo.influencer.id, productId: p.id, couponCode: 'DEMO10' })),
   });
   console.log('✔ Demo influencer: influencer@example.com / influencer123 (coupon & link code DEMO10)');
 }

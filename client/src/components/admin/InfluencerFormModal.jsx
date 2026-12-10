@@ -17,7 +17,7 @@ const blank = {
   password: '',
   status: 'ACTIVE',
   commissionRate: 10,
-  couponCode: '',
+  code: '',
   phone: '',
   instagram: '',
   youtube: '',
@@ -63,7 +63,7 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
       email: form.email,
       status: form.status,
       commissionRate: Number(form.commissionRate),
-      couponCode: form.couponCode,
+      code: form.code,
       phone: form.phone,
       instagram: form.instagram,
       youtube: form.youtube,
@@ -115,7 +115,7 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
           <option value="SUSPENDED">Suspended (links & coupon stop working)</option>
         </Select>
 
-        <Section>Commission & coupon</Section>
+        <Section>Commission & referral code</Section>
         <Input
           label="Commission"
           type="number"
@@ -125,23 +125,24 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
           required
           value={form.commissionRate}
           onChange={set('commissionRate')}
-          hint="% of what the buyer pays"
+          hint="% of what the buyer pays. Can be changed per pack."
         />
         <Input
-          label="Coupon code"
+          label="Referral code"
           required
           pattern="[A-Z0-9_\-]{3,20}"
           title="3-20 letters, numbers, - or _"
-          value={form.couponCode}
-          onChange={upper('couponCode')}
+          value={form.code}
+          onChange={upper('code')}
           placeholder="e.g. RAHUL"
-          hint="Buyers who apply it get each product's offer price"
+          hint="Used in their tracking links"
         />
         <p className="-mt-1 rounded-xl bg-brand-50 px-4 py-3 text-xs text-brand-800 ring-1 ring-inset ring-brand-100 sm:col-span-2">
-          The coupon code is also their tracking link: <b className="font-mono">{storeLink(form.couponCode || 'CODE')}</b>.
-          Sales through the link or the coupon both earn them {form.commissionRate || 0}% commission.
-          {influencer && influencer.couponCode && form.couponCode !== influencer.couponCode && (
-            <span className="mt-1 block text-amber-700">Changing the code means links they already shared with the old code stop tracking.</span>
+          Tracking link: <b className="font-mono">{storeLink(form.code || 'CODE')}</b>.
+          Coupon codes, prices, limits and per-pack commission are set when you assign packs on the influencer&apos;s page.
+          Link and coupon sales only earn commission on packs assigned to them.
+          {influencer && form.code !== influencer.code && (
+            <span className="mt-1 block text-amber-700">Changing the code means links they already shared with the old code stop tracking. Their coupon codes are not changed.</span>
           )}
         </p>
 

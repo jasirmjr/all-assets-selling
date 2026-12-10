@@ -9,6 +9,8 @@ import Card, { ErrorBox, HeroCard, PageHeader, Spinner, StatCard } from '../../c
 import Table from '../../components/ui/Table';
 import CopyField from '../../components/ui/CopyField';
 import DateRange from '../../components/ui/DateRange';
+import Badge from '../../components/ui/Badge';
+import { STATE_HELP } from '../../lib/coupons';
 
 export default function Overview() {
   const [range, setRange] = useState({ from: '', to: '' });
@@ -32,8 +34,8 @@ export default function Overview() {
         items={[
           { label: 'Total earned', value: formatINR(balance.earned) },
           { label: 'Received so far', value: formatINR(balance.paid) },
-          { label: 'Your commission', value: formatPercent(profile.commissionRate) },
-          { label: 'Your coupon', value: profile.couponCode || profile.code },
+          { label: 'Default commission', value: formatPercent(profile.commissionRate) },
+          { label: 'Coupon codes', value: profile.couponCodes.length ? profile.couponCodes.join(', ') : 'None yet' },
         ]}
       >
         <Link to="/dashboard/statement" className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-xs font-medium ring-1 ring-inset ring-white/25 hover:bg-white/25">
@@ -52,12 +54,10 @@ export default function Overview() {
         <Card title="Share & earn">
           <div className="space-y-4">
             <CopyField label="Your store link" value={storeLink(profile.code)} />
-            {profile.couponCode && (
-              <CopyField label="Your coupon: buyers get each product's offer price" value={profile.couponCode} />
-            )}
             <p className="text-xs text-zinc-500">
-              You earn <b className="text-brand-700">{formatPercent(profile.commissionRate)}</b> commission on every sale made through your link or coupon.{' '}
-              <Link to="/dashboard/links" className="font-medium text-brand-700 hover:underline">Product links →</Link>
+              You earn commission on sales of <b>your products</b> through your link or their coupon code. Each code works only on the
+              products it is listed with.{' '}
+              <Link to="/dashboard/links" className="font-medium text-brand-700 hover:underline">Codes & links per product →</Link>
             </p>
           </div>
         </Card>
@@ -70,10 +70,12 @@ export default function Overview() {
             rows={promotions}
             columns={[
               { key: 'title', label: 'Product', render: (p) => <span className="font-medium">{p.title}</span> },
+              { key: 'code', label: 'Coupon', render: (p) => (p.couponCode ? <span className="font-mono text-xs font-semibold text-brand-700">{p.couponCode}</span> : <span className="text-xs text-zinc-400">Link only</span>) },
               { key: 'rate', label: 'Commission', align: 'right', render: (p) => formatPercent(p.commissionRate) },
               { key: 'clicks', label: 'Clicks', align: 'right', render: (p) => p.stats?.clicks || 0 },
               { key: 'sales', label: 'Sales', align: 'right', render: (p) => p.stats?.sales || 0 },
               { key: 'earned', label: 'Earned', align: 'right', render: (p) => <span className="font-semibold text-emerald-600">{formatINR(p.stats?.commission)}</span> },
+              { key: 'state', label: 'Status', render: (p) => <span title={STATE_HELP[p.state]}><Badge>{p.state}</Badge></span> },
             ]}
           />
         </Card>

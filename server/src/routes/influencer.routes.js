@@ -6,6 +6,7 @@ import { parse } from '../lib/http.js';
 import { requireAuth, requireInfluencer } from '../middleware/auth.js';
 import { dateRange, trackingReport } from '../services/stats.service.js';
 import { influencerDaily, influencerStatement } from '../services/ledger.service.js';
+import { listPromotions } from '../services/promotion.service.js';
 
 const router = Router();
 router.use(requireAuth, requireInfluencer);
@@ -20,13 +21,8 @@ router.get('/dashboard', async (req, res) => {
   const inf = req.influencer;
   const [report, promotions, allTime] = await Promise.all([
     trackingReport({ influencerId: inf.id, range: dateRange(req.query) }),
-    prisma.promotion.findMany({
-      where: { influencerId: inf.id, active: true, product: { status: 'ACTIVE' } },
-      include: {
-        product: { select: { id: true, title: true, slug: true, price: true, couponPrice: true, thumbnail: true, previewVideo: true } },
-      },
-      orderBy: { createdAt: 'asc' },
-    }),
+    // Every pack assigned to them, including paused / expired ones, so they can see why a code stopped
+    listPromotions({ influencerId: inf.id, product: { status: 'ACTIVE' } }),
     trackingReport({ influencerId: inf.id }),
   ]);
   const perProduct = new Map(report.products.map((p) => [p.productId, p]));
@@ -37,7 +33,7 @@ router.get('/dashboard', async (req, res) => {
       code: inf.code,
       status: inf.status,
       commissionRate: inf.commissionRate,
-      couponCode: inf.couponCode,
+      couponCodes: [...new Set(promotions.filter((p) => p.couponCode).map((p) => p.couponCode))].sort(),
     },
     stats: report.influencers[0],
     balance: allTime.influencers[0].balance,
@@ -46,10 +42,19 @@ router.get('/dashboard', async (req, res) => {
       title: p.product.title,
       slug: p.product.slug,
       price: p.product.price,
-      couponPrice: p.product.couponPrice,
       thumbnail: p.product.thumbnail,
       previewVideo: p.product.previewVideo,
-      commissionRate: p.commissionRate ?? inf.commissionRate,
+      active: p.active,
+      state: p.state,
+      couponCode: p.couponCode,
+      couponPrice: p.buyerPrice,
+      startsAt: p.startsAt,
+      endsAt: p.endsAt,
+      maxUses: p.maxUses,
+      uses: p.uses,
+      usesLeft: p.usesLeft,
+      commissionRate: p.effectiveRate,
+      allTime: p.stats,
       stats: perProduct.get(p.productId) || null,
     })),
   });

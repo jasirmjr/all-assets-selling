@@ -27,7 +27,7 @@ export default function Tracking() {
         Influencer: r.name,
         Email: r.email,
         Code: r.code,
-        Coupon: r.couponCode || '',
+        'Coupon codes': (r.couponCodes || []).join(' '),
         'Commission %': r.commissionRate,
         Clicks: r.clicks,
         'Unique visitors': r.uniqueVisitors,

@@ -26,7 +26,7 @@ export default function ProductPage() {
     try {
       const r = await api.post('/coupon/check', { code: couponInput.trim(), productId: data.product.id });
       if (r.valid) setCoupon(r);
-      else setCouponError('This coupon code is not valid');
+      else setCouponError(r.error || 'This coupon code is not valid');
     } catch (err) {
       setCouponError(err.message);
     }

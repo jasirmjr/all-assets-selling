@@ -66,7 +66,7 @@ export async function trackingReport({ range, influencerId } = {}) {
   const [influencers, clicks, orders, bal] = await Promise.all([
     prisma.influencer.findMany({
       where: influencerId ? { id: influencerId } : undefined,
-      include: { user: { select: { name: true, email: true } } },
+      include: { user: { select: { name: true, email: true } }, promotions: { select: { couponCode: true } } },
       orderBy: { createdAt: 'asc' },
     }),
     prisma.click.findMany({
@@ -117,7 +117,7 @@ export async function trackingReport({ range, influencerId } = {}) {
     name: inf.user.name,
     email: inf.user.email,
     code: inf.code,
-    couponCode: inf.couponCode,
+    couponCodes: [...new Set(inf.promotions.map((p) => p.couponCode).filter(Boolean))].sort(),
     status: inf.status,
     commissionRate: inf.commissionRate,
     ...finalize(byInf.get(inf.id) || emptyRow()),

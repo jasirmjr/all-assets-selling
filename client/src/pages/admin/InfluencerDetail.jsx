@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { ArrowLeft, Copy, Download, IndianRupee, MousePointerClick, Pencil, ShoppingBag, Trash2, Wallet } from 'lucide-react';
+import { ArrowLeft, Copy, Download, IndianRupee, MousePointerClick, Pause, Pencil, Play, Plus, ShoppingBag, Trash2, Wallet } from 'lucide-react';
 import { api, qs } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
 import { formatDate, formatDateTime, formatINR, formatPercent } from '../../lib/format';
@@ -13,10 +13,11 @@ import Table from '../../components/ui/Table';
 import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import CopyField from '../../components/ui/CopyField';
-import { Select } from '../../components/ui/Field';
 import { useToast } from '../../components/ui/Toast';
 import InfluencerFormModal from '../../components/admin/InfluencerFormModal';
 import PayoutFormModal from '../../components/admin/PayoutFormModal';
+import PromotionFormModal from '../../components/admin/PromotionFormModal';
+import { STATE_HELP, usesText, validityText } from '../../lib/coupons';
 
 export default function InfluencerDetail() {
   const { id } = useParams();
@@ -26,7 +27,7 @@ export default function InfluencerDetail() {
   const { data: productData } = useFetch('/admin/products');
   const [editing, setEditing] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [addProduct, setAddProduct] = useState('');
+  const [promoForm, setPromoForm] = useState(null); // { promotion } or {} for a new assignment
   const [tab, setTab] = useState('statement');
   const [range, setRange] = useState({ from: '', to: '' });
   const { data: statement, reload: reloadStatement } = useFetch(tab === 'statement' ? `/admin/influencers/${id}/statement${qs(range)}` : null);
@@ -35,10 +36,8 @@ export default function InfluencerDetail() {
   if (loading && !data) return <Spinner />;
   if (error) return <ErrorBox error={error} />;
 
-  const { influencer: inf, orders, stats, products: productStats } = data;
-  const perProduct = new Map(productStats.map((p) => [p.productId, p]));
-  const assigned = new Set(inf.promotions.map((p) => p.productId));
-  const available = (productData?.products || []).filter((p) => !assigned.has(p.id) && p.status !== 'ARCHIVED');
+  const { influencer: inf, orders, stats } = data;
+  const codes = [...new Set(inf.promotions.map((p) => p.couponCode).filter(Boolean))];
 
   const run = async (fn, msg) => {
     try {
@@ -50,20 +49,11 @@ export default function InfluencerDetail() {
     }
   };
 
-  const assign = () =>
-    addProduct &&
-    run(() => api.put(`/admin/influencers/${inf.id}/promotions/${addProduct}`, {}), 'Product assigned').then(() => setAddProduct(''));
-
-  const setPromoCommission = (promo) => {
-    const value = window.prompt(
-      `Commission % for "${promo.product.title}"\nLeave empty to use their default (${inf.commissionRate}%)`,
-      promo.commissionRate ?? '',
-    );
-    if (value === null) return;
-    const rate = value.trim() === '' ? null : Number(value);
-    if (rate !== null && (Number.isNaN(rate) || rate < 0 || rate > 100)) return toast('Enter a number between 0 and 100', 'error');
-    run(() => api.put(`/admin/influencers/${inf.id}/promotions/${promo.productId}`, { commissionRate: rate }), 'Commission updated');
-  };
+  const togglePause = (p) =>
+    run(() => api.put(`/admin/influencers/${inf.id}/promotions/${p.productId}`, { active: !p.active }), p.active ? 'Paused' : 'Resumed');
+  const removePromo = (p) =>
+    window.confirm(`Remove "${p.product.title}" from ${inf.user.name}?`) &&
+    run(() => api.del(`/admin/influencers/${inf.id}/promotions/${p.productId}`), 'Pack removed');
 
   const deleteInfluencer = async () => {
     if (!window.confirm(`Delete ${inf.user.name}? This only works for accounts with no sales or payouts. Suspending is usually better.`)) return;
@@ -107,10 +97,23 @@ export default function InfluencerDetail() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
-        <Card title="Links & coupon">
+        <Card title="Referral link & codes">
           <div className="space-y-4">
             <CopyField label="Store tracking link" value={storeLink(inf.code)} />
-            {inf.couponCode && <CopyField label="Coupon code (buyers get each product's offer price)" value={inf.couponCode} />}
+            <div>
+              <p className="mb-1.5 text-xs font-medium text-zinc-500">Coupon codes (each works only on its packs)</p>
+              {codes.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {codes.map((c) => (
+                    <span key={c} className="rounded-md bg-brand-50 px-2 py-1 font-mono text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-100">
+                      {c} <span className="font-sans font-normal text-zinc-500">· {inf.promotions.filter((p) => p.couponCode === c).length} pack(s)</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500">No coupon codes yet. Assign a pack with a code.</p>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-3 rounded-lg bg-zinc-50 p-3 text-xs">
               <div><p className="text-zinc-500">Default commission</p><p className="mt-0.5 font-semibold">{formatPercent(inf.commissionRate)}</p></div>
               <div><p className="text-zinc-500">Payout</p><p className="mt-0.5 font-semibold">{inf.upiId || inf.payoutMethod || '—'}</p></div>
@@ -120,58 +123,84 @@ export default function InfluencerDetail() {
         </Card>
 
         <Card
-          title="Products promoted"
+          title="Packs & coupon settings"
+          subtitle="Commission is earned only on these packs, and only while active"
           className="lg:col-span-2"
           padded={false}
           action={
-            <div className="flex items-center gap-2">
-              <Select value={addProduct} onChange={(e) => setAddProduct(e.target.value)} className="w-52">
-                <option value="">Assign a product…</option>
-                {available.map((p) => (
-                  <option key={p.id} value={p.id}>{p.title}</option>
-                ))}
-              </Select>
-              <Button size="sm" onClick={assign} disabled={!addProduct}>Add</Button>
-            </div>
+            <Button size="sm" onClick={() => setPromoForm({})}>
+              <Plus size={14} /> Assign packs
+            </Button>
           }
         >
           <Table
-            empty="No products assigned yet"
+            empty="No packs assigned yet"
+            emptyDescription="Assign packs to give this influencer coupon codes and link commission."
             rows={inf.promotions}
+            rowClassName={(p) => (p.state === 'ACTIVE' || p.state === 'NO_COUPON' ? '' : 'bg-zinc-50/70')}
             columns={[
-              { key: 'product', label: 'Product', render: (p) => <span className="font-medium">{p.product.title}</span> },
               {
-                key: 'commission',
-                label: 'Commission',
+                key: 'product',
+                label: 'Pack',
                 render: (p) => (
-                  <button onClick={() => setPromoCommission(p)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 -mx-2 hover:bg-zinc-100">
-                    {p.commissionRate == null ? <span className="text-zinc-500">{formatPercent(inf.commissionRate)} (default)</span> : <b>{formatPercent(p.commissionRate)}</b>}
-                    <Pencil size={11} className="text-zinc-400" />
-                  </button>
+                  <div>
+                    <p className="font-medium">{p.product.title}</p>
+                    <p className="text-xs text-zinc-500">{formatINR(p.product.price)}</p>
+                  </div>
                 ),
               },
-              { key: 'clicks', label: 'Clicks', align: 'right', render: (p) => perProduct.get(p.productId)?.clicks || 0 },
-              { key: 'sales', label: 'Sales', align: 'right', render: (p) => perProduct.get(p.productId)?.sales || 0 },
-              { key: 'revenue', label: 'Revenue', align: 'right', render: (p) => formatINR(perProduct.get(p.productId)?.revenue) },
+              {
+                key: 'code',
+                label: 'Code',
+                render: (p) => (p.couponCode ? <span className="font-mono text-xs font-semibold text-brand-700">{p.couponCode}</span> : <span className="text-xs text-zinc-400">—</span>),
+              },
+              {
+                key: 'price',
+                label: 'Buyer pays',
+                align: 'right',
+                render: (p) =>
+                  p.couponCode ? (
+                    <span title={p.couponPrice != null ? 'Custom price for this influencer' : "Pack's offer price"}>
+                      {formatINR(p.buyerPrice)}
+                      {p.couponPrice != null && <span className="ml-1 text-[10px] font-semibold text-brand-600">CUSTOM</span>}
+                    </span>
+                  ) : (
+                    <span className="text-zinc-400">—</span>
+                  ),
+              },
+              {
+                key: 'rate',
+                label: 'Commission',
+                align: 'right',
+                render: (p) => (p.commissionRate == null ? <span className="text-zinc-500">{formatPercent(p.effectiveRate)}</span> : <b>{formatPercent(p.effectiveRate)}</b>),
+              },
+              { key: 'valid', label: 'Valid', render: (p) => <span className="whitespace-nowrap text-xs text-zinc-600">{p.couponCode ? validityText(p) : '—'}</span> },
+              { key: 'uses', label: 'Uses', align: 'right', render: (p) => (p.couponCode ? usesText(p) : '—') },
+              { key: 'sales', label: 'Sales', align: 'right', render: (p) => <span title={`${p.stats.couponSales} coupon · ${p.stats.linkSales} link · ${p.clicks} clicks`}>{p.stats.sales}</span> },
+              { key: 'revenue', label: 'Revenue', align: 'right', render: (p) => formatINR(p.stats.revenue) },
+              { key: 'earned', label: 'Earned', align: 'right', render: (p) => <span className="text-emerald-700">{formatINR(p.stats.commission)}</span> },
+              { key: 'state', label: 'Status', render: (p) => <span title={STATE_HELP[p.state]}><Badge>{p.state}</Badge></span> },
               {
                 key: 'actions',
                 label: '',
                 align: 'right',
                 render: (p) => (
-                  <div className="flex justify-end gap-1">
+                  <div className="flex justify-end gap-0.5">
+                    <button title="Edit settings" onClick={() => setPromoForm({ promotion: p })} className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100">
+                      <Pencil size={14} />
+                    </button>
+                    <button title={p.active ? 'Pause' : 'Resume'} onClick={() => togglePause(p)} className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100">
+                      {p.active ? <Pause size={14} /> : <Play size={14} />}
+                    </button>
                     <button
                       title="Copy selling link"
                       onClick={() => navigator.clipboard.writeText(productLink(p.product.slug, inf.code)).then(() => toast('Selling link copied'))}
                       className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100"
                     >
-                      <Copy size={15} />
+                      <Copy size={14} />
                     </button>
-                    <button
-                      title="Remove"
-                      onClick={() => run(() => api.del(`/admin/influencers/${inf.id}/promotions/${p.productId}`), 'Product removed')}
-                      className="rounded-md p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600"
-                    >
-                      <Trash2 size={15} />
+                    <button title="Remove" onClick={() => removePromo(p)} className="rounded-md p-2 text-zinc-500 hover:bg-red-50 hover:text-red-600">
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 ),
@@ -267,6 +296,19 @@ export default function InfluencerDetail() {
           toast('Saved');
           setEditing(false);
           reload();
+        }}
+      />
+      <PromotionFormModal
+        open={Boolean(promoForm)}
+        influencer={inf}
+        products={productData?.products || []}
+        promotion={promoForm?.promotion}
+        onClose={() => setPromoForm(null)}
+        onSaved={(opts) => {
+          reload();
+          if (opts?.keepOpen) return;
+          toast(promoForm?.promotion ? 'Settings saved' : 'Packs assigned');
+          setPromoForm(null);
         }}
       />
       <PayoutFormModal

@@ -31,11 +31,24 @@ const statusTone = {
   REVERSAL: 'red',
   PAYOUT: 'violet',
   PAYOUT_VOID: 'gray',
+  // Coupon / pack assignment states
+  PAUSED: 'gray',
+  SCHEDULED: 'blue',
+  EXPIRED: 'red',
+  LIMIT_REACHED: 'red',
+  NO_COUPON: 'gray',
+  INFLUENCER_INACTIVE: 'yellow',
+  PACK_INACTIVE: 'gray',
 };
 
 const labels = {
   PAYOUT_VOID: 'Payout voided',
   CREATED: 'Not paid',
+  SCHEDULED: 'Starts later',
+  LIMIT_REACHED: 'Limit reached',
+  NO_COUPON: 'Link only',
+  INFLUENCER_INACTIVE: 'Influencer not active',
+  PACK_INACTIVE: 'Pack not live',
 };
 
 export default function Badge({ tone, children }) {

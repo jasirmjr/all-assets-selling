@@ -60,6 +60,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
     data: {
       productId: product.id,
       influencerId: q.influencer?.id ?? null,
+      promotionId: q.promotionId,
       source: q.source,
       couponCode: q.couponCode,
       visitorId: data.visitorId,

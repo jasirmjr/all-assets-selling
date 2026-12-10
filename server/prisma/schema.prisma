@@ -39,9 +39,9 @@ model Influencer {
   // Default commission % on every sale (can be overridden per product in Promotion)
   commissionRate Float @default(10)
 
-  // Personal coupon. Discount only applies when the buyer types the coupon.
+  // Legacy (one coupon for every pack). No longer used: coupon codes now live on each Promotion.
   couponCode      String? @unique
-  couponDiscount  Float   @default(0) // % off for the buyer
+  couponDiscount  Float   @default(0)
   couponActive    Boolean @default(true)
 
   phone          String?
@@ -85,8 +85,8 @@ model Product {
   orders     Order[]
 }
 
-// Which influencer promotes which product (many-to-many),
-// with an optional product-specific commission override.
+// Which influencer promotes which pack, and every setting for that pair.
+// An influencer earns commission on a pack ONLY through an active promotion (link or coupon).
 model Promotion {
   id             String     @id @default(cuid())
   influencerId   String
@@ -94,10 +94,23 @@ model Promotion {
   productId      String
   product        Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
   commissionRate Float? // null = use influencer default
-  active         Boolean    @default(true)
-  createdAt      DateTime   @default(now())
+  active         Boolean    @default(true) // paused = no coupon and no link commission for this pack
+
+  // Coupon for this pack only. The same code may be reused on several packs of the SAME influencer,
+  // but never by another influencer. null = no coupon (link sales only).
+  couponCode  String?
+  couponPrice Int? // paise the buyer pays with the code; null = the pack's own offer price
+  startsAt    DateTime? // code works from (null = immediately)
+  endsAt      DateTime? // code works until (null = no expiry)
+  maxUses     Int? // paid coupon sales allowed (null = unlimited)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  orders Order[]
 
   @@unique([influencerId, productId])
+  @@index([couponCode])
 }
 
 // One row per link visit
@@ -124,6 +137,9 @@ model Order {
 
   influencerId String?
   influencer   Influencer? @relation(fields: [influencerId], references: [id], onDelete: SetNull)
+  // The influencer x pack settings this sale was credited through (coupon usage counts come from here)
+  promotionId  String?
+  promotion    Promotion?  @relation(fields: [promotionId], references: [id], onDelete: SetNull)
   source       String      @default("DIRECT") // DIRECT | LINK | COUPON
   couponCode   String?
   visitorId    String?
@@ -152,6 +168,7 @@ model Order {
   updatedAt         DateTime  @updatedAt
 
   @@index([influencerId, status])
+  @@index([promotionId, status])
   @@index([status, createdAt])
 }
 
