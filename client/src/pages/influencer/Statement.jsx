@@ -28,7 +28,7 @@ export default function Statement() {
       ) : (
         data && (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <StatCard label="Commission earned" value={formatINR(data.totals.commission)} sub="in this period" icon={IndianRupee} tone="green" />
               <StatCard label="Reversed (refunds)" value={formatINR(data.totals.reversals)} sub="commission taken back" icon={RotateCcw} tone="red" />
               <StatCard label="Paid to you" value={formatINR(data.totals.paid - data.totals.voided)} sub="in this period" icon={Wallet} tone="violet" />

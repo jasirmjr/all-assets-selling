@@ -21,49 +21,49 @@ export default function ProductCard({ product, onBuy, buying }) {
         <VideoPreview src={product.previewVideo} title={product.title} background />
         <Link to={`/p/${product.slug}`} className="absolute inset-0" aria-label={product.title} />
       </div>
-      <div className="flex flex-1 flex-col border-t border-violet-300/15 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-violet-300/80">{CATEGORIES[product.category]}</p>
+      <div className="flex min-w-0 flex-1 flex-col border-t border-violet-300/15 p-3 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <p className="truncate text-[10px] font-medium uppercase tracking-wide text-violet-300/80 sm:text-xs">{CATEGORIES[product.category]}</p>
           {ownedToken && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-inset ring-emerald-400/30">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 sm:px-2.5 sm:text-[11px] ring-1 ring-inset ring-emerald-400/30">
               <CheckCircle2 size={12} /> Purchased
             </span>
           )}
         </div>
-        <Link to={`/p/${product.slug}`} className="mt-1 font-semibold leading-snug text-white hover:text-violet-200">
+        <Link to={`/p/${product.slug}`} className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white hover:text-violet-200 sm:text-base">
           {product.title}
         </Link>
-        {product.shortDesc && <p className="mt-1.5 line-clamp-2 text-sm text-violet-100/60">{product.shortDesc}</p>}
-        <div className="mt-auto flex items-center justify-between pt-5">
-          <div>
-            <span className="text-lg font-semibold text-white">{formatINR(product.price)}</span>
+        {product.shortDesc && <p className="mt-1 line-clamp-2 text-xs text-violet-100/60 sm:mt-1.5 sm:text-sm">{product.shortDesc}</p>}
+        <div className="mt-auto flex flex-col gap-2.5 pt-3 sm:flex-row sm:items-center sm:justify-between sm:pt-5">
+          <div className="min-w-0">
+            <span className="text-base font-semibold text-white sm:text-lg">{formatINR(product.price)}</span>
             {!ownedToken && offer > 0 && (
-              <p className="text-xs text-violet-100/60">
+              <p className="text-[11px] leading-snug text-violet-100/60 sm:text-xs">
                 <b className="text-violet-300">{formatINR(offer)}</b> with a creator coupon
               </p>
             )}
           </div>
           {ownedToken ? (
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
               {howToVideo && (
                 <a
                   href={howToVideo}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-violet-300/30 bg-white/10 px-3 text-xs font-medium text-violet-100 transition hover:bg-white/20"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-violet-300/30 bg-white/10 px-3 text-xs font-medium text-violet-100 transition hover:bg-white/20"
                 >
                   <PlayCircle size={14} /> How to use
                 </a>
               )}
               <Link
                 to={`/order/${ownedToken}`}
-                className="inline-flex h-9 items-center rounded-lg bg-emerald-500 px-3 text-sm font-medium text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-600"
+                className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-500 px-3 text-xs font-medium text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-600 sm:text-sm"
               >
                 Open download
               </Link>
             </div>
           ) : (
-            <Button size="sm" onClick={onBuy} loading={buying} className="shadow-lg shadow-violet-600/30">
+            <Button size="sm" onClick={onBuy} loading={buying} className="w-full shadow-lg shadow-violet-600/30 sm:w-auto">
               Buy now
             </Button>
           )}

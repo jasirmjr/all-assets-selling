@@ -70,7 +70,7 @@ export default function Transactions() {
               ]}
             />
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <StatCard label="Sales" value={s.salesCount} sub={`${formatINR(s.sales)} received`} icon={IndianRupee} tone="green" />
               <StatCard label="Refunds" value={s.refundsCount} sub={`${formatINR(s.refunds)} returned`} icon={RotateCcw} tone="red" />
               <StatCard label="Net sales" value={formatINR(s.netSales)} sub="after refunds" icon={Percent} tone="violet" />

@@ -64,10 +64,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-12 pt-8 sm:px-6">
+      <section className="mx-auto max-w-6xl px-3 pb-12 pt-6 sm:px-6 sm:pt-8">
         {/* Filter toolbar: categories + sort */}
-        <div className="glass flex flex-col gap-2 rounded-2xl px-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-1 overflow-x-auto">
+        <div className="glass flex flex-col gap-2 rounded-2xl px-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
             {tabs.map(([key, label]) => {
               const Icon = CATEGORY_ICONS[key] || Package;
               const active = category === key;
@@ -75,7 +75,7 @@ export default function Home() {
                 <button
                   key={key}
                   onClick={() => setCategory(key)}
-                  className={`flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-4 text-sm font-semibold transition ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold transition sm:gap-2 sm:px-4 sm:py-4 ${
                     active ? 'border-violet-400 text-white' : 'border-transparent text-violet-200/60 hover:border-violet-400/40 hover:text-white'
                   }`}
                 >
@@ -86,7 +86,7 @@ export default function Home() {
               );
             })}
           </div>
-          <label className="flex items-center gap-2 pb-3 text-sm text-violet-200/60 md:pb-0">
+          <label className="flex items-center gap-2 pb-3 text-sm text-violet-200/60 lg:pb-0">
             <span className="whitespace-nowrap">Sort by</span>
             <select
               value={sort}
@@ -100,7 +100,7 @@ export default function Home() {
           </label>
         </div>
 
-        <div className="h-6" />
+        <div className="h-4 sm:h-6" />
 
         <ErrorBox error={error} />
         {loading ? (
@@ -108,7 +108,7 @@ export default function Home() {
             <Spinner />
           </div>
         ) : products.length ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} onBuy={() => buy(p)} buying={buyingId === p.id} />
             ))}

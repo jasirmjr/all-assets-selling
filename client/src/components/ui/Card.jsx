@@ -28,17 +28,17 @@ const chip = {
 
 export function StatCard({ label, value, sub, icon: Icon, tone = 'violet' }) {
   return (
-    <div className="rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm shadow-zinc-900/[0.03]">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-zinc-500">{label}</p>
+    <div className="min-w-0 rounded-2xl border border-zinc-200/70 bg-white p-3.5 shadow-sm shadow-zinc-900/[0.03] sm:p-5">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        <p className="text-xs font-medium text-zinc-500 sm:text-sm">{label}</p>
         {Icon && (
-          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ring-1 ring-inset ${chip[tone]}`}>
-            <Icon size={17} strokeWidth={2} />
+          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ring-1 ring-inset sm:h-9 sm:w-9 sm:rounded-xl ${chip[tone]}`}>
+            <Icon size={15} strokeWidth={2} />
           </span>
         )}
       </div>
-      <p className="num mt-1 text-2xl font-semibold tracking-tight text-zinc-900">{value}</p>
-      {sub && <p className="mt-1 text-xs text-zinc-500">{sub}</p>}
+      <p className="num mt-1 break-words text-lg font-semibold tracking-tight text-zinc-900 sm:text-2xl">{value}</p>
+      {sub && <p className="mt-1 text-[11px] leading-snug text-zinc-500 sm:text-xs">{sub}</p>}
     </div>
   );
 }
@@ -49,20 +49,20 @@ export function StatCard({ label, value, sub, icon: Icon, tone = 'violet' }) {
  */
 export function HeroCard({ label, value, sub, items = [], children, className = '' }) {
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-brand-800 p-6 text-white shadow-lg shadow-brand-900/15 ${className}`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-brand-800 p-5 text-white sm:p-6 shadow-lg shadow-brand-900/15 ${className}`}>
       <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="text-sm font-medium text-brand-300">{label}</p>
-          <p className="num mt-1 text-4xl font-semibold tracking-tight text-brand-50">{value}</p>
+          <p className="num mt-1 text-3xl font-semibold tracking-tight text-brand-50 sm:text-4xl">{value}</p>
           {sub && <p className="mt-1.5 text-sm text-brand-200/80">{sub}</p>}
           {children}
         </div>
         {items.length > 0 && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:min-w-[520px]">
             {items.map((it) => (
-              <div key={it.label} className="rounded-xl bg-white/[0.06] px-4 py-3 ring-1 ring-inset ring-white/10">
+              <div key={it.label} className="min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5 ring-1 sm:px-4 sm:py-3 ring-inset ring-white/10">
                 <p className="text-xs text-brand-300">{it.label}</p>
-                <p className="num mt-0.5 text-lg font-semibold">{it.value}</p>
+                <p className="num mt-0.5 break-words text-base font-semibold sm:text-lg">{it.value}</p>
               </div>
             ))}
           </div>

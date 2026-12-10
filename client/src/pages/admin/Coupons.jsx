@@ -73,7 +73,7 @@ export default function Coupons() {
         <Spinner />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatCard label="Coupon codes" value={s.codes} sub={`${s.activeCodes} working now · ${s.assignments} pack assignments`} icon={Ticket} tone="violet" />
             <StatCard label="Sales via influencers" value={s.couponSales + s.linkSales} sub={`${s.couponSales} coupon · ${s.linkSales} link`} icon={Tag} tone="green" />
             <StatCard label="Revenue" value={formatINR(s.revenue)} sub={`Commission ${formatINR(s.commission)}`} icon={IndianRupee} tone="blue" />

@@ -43,7 +43,7 @@ export default function Overview() {
         </Link>
       </HeroCard>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Link clicks" value={stats.clicks} sub={`${stats.uniqueVisitors} unique visitors`} icon={MousePointerClick} tone="blue" />
         <StatCard label="Sales" value={stats.sales} sub={`${stats.couponSales} coupon · ${stats.linkSales} link`} icon={ShoppingBag} tone="green" />
         <StatCard label="Conversion" value={formatPercent(stats.conversionRate)} sub="sales / unique visitors" icon={Percent} tone="pink" />

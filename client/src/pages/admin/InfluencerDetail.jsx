@@ -89,7 +89,7 @@ export default function InfluencerDetail() {
         </Button>
       </PageHeader>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Clicks" value={stats.clicks} sub={`${stats.uniqueVisitors} unique visitors`} icon={MousePointerClick} tone="blue" />
         <StatCard label="Sales" value={stats.sales} sub={`${formatPercent(stats.conversionRate)} conversion · ${stats.checkouts} checkouts`} icon={ShoppingBag} tone="green" />
         <StatCard label="Revenue generated" value={formatINR(stats.revenue)} sub={`${stats.couponSales} coupon · ${stats.linkSales} link`} icon={IndianRupee} tone="violet" />
