@@ -30,9 +30,6 @@ function StoreShell() {
       <header className={`sticky top-0 z-30 border-b ${bar}`}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
-            <span className={`grid h-8 w-8 place-items-center rounded-xl text-sm font-bold ${isLanding ? 'bg-violet-500 text-white shadow-lg shadow-violet-500/40' : 'bg-brand-100 text-brand-900'}`}>
-              P
-            </span>
             EditProKit
           </Link>
           <nav className="flex items-center gap-1 text-sm">

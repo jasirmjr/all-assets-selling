@@ -29,9 +29,6 @@ export default function DashboardShell({ nav, badge, banner }) {
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center gap-2.5 px-5">
         <Link to="/" className="flex items-center gap-2.5 font-semibold tracking-tight text-brand-50">
-          <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand-100 text-sm font-bold text-brand-900">
-            P
-          </span>
           EditProKit
         </Link>
         <span className="ml-auto rounded-full bg-brand-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-200">
@@ -118,7 +115,6 @@ export default function DashboardShell({ nav, badge, banner }) {
             <Menu size={20} />
           </button>
           <span className="ml-3 flex items-center gap-2 font-semibold">
-            <span className="grid h-6 w-6 place-items-center rounded-lg bg-brand-100 text-[11px] font-bold text-brand-900">P</span>
             EditProKit
           </span>
         </header>
