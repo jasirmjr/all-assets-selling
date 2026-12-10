@@ -33,7 +33,7 @@ function StoreShell() {
             <span className={`grid h-8 w-8 place-items-center rounded-xl text-sm font-bold ${isLanding ? 'bg-violet-500 text-white shadow-lg shadow-violet-500/40' : 'bg-brand-100 text-brand-900'}`}>
               P
             </span>
-            Prekit
+            EditProKit
           </Link>
           <nav className="flex items-center gap-1 text-sm">
             <Link to="/downloads" className={`inline-flex items-center gap-1.5 ${navLink}`}>
@@ -54,7 +54,7 @@ function StoreShell() {
 
       <footer className={`border-t ${bar}`}>
         <div className={`mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm sm:flex-row sm:justify-between sm:px-6 ${isLanding ? 'text-violet-200/60' : 'text-brand-300'}`}>
-          <p>© {new Date().getFullYear()} Prekit. Instant digital delivery.</p>
+          <p>© {new Date().getFullYear()} EditProKit. Instant digital delivery.</p>
           <p>Secure payments by Razorpay</p>
         </div>
       </footer>

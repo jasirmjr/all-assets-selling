@@ -32,7 +32,7 @@ export default function DashboardShell({ nav, badge, banner }) {
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-brand-100 text-sm font-bold text-brand-900">
             P
           </span>
-          Prekit
+          EditProKit
         </Link>
         <span className="ml-auto rounded-full bg-brand-700 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-brand-200">
           {badge}
@@ -119,7 +119,7 @@ export default function DashboardShell({ nav, badge, banner }) {
           </button>
           <span className="ml-3 flex items-center gap-2 font-semibold">
             <span className="grid h-6 w-6 place-items-center rounded-lg bg-brand-100 text-[11px] font-bold text-brand-900">P</span>
-            Prekit
+            EditProKit
           </span>
         </header>
         <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">

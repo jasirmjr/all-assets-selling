@@ -86,7 +86,7 @@ export function useBuyNow() {
         order_id: order.razorpayOrderId,
         amount: order.amount,
         currency: order.currency,
-        name: 'Prekit',
+        name: 'EditProKit',
         description: order.productTitle,
         prefill: { email: buyerEmail },
         theme: { color: '#7c3aed' },

@@ -1,4 +1,4 @@
-# Prekit
+# EditProKit
 
 Sell Claude skills, Premiere Pro / After Effects packs and Lightroom LUTs, with an influencer
 affiliate system (tracking links, coupons, commissions and manual payouts) and Razorpay checkout.
@@ -120,7 +120,7 @@ Data lives in **Neon Postgres** and uploaded preview videos in **Vercel Blob**, 
    |---|---|
    | `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | the two Neon connection strings |
    | `JWT_SECRET` | a long random string (not `change-me…`) |
-   | `CLIENT_URL` | your site address, e.g. `https://prekit.vercel.app` |
+   | `CLIENT_URL` | your site address, e.g. `https://www.editprokit.com` |
    | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | live keys |
    | `SMTP_*`, `MAIL_FROM`, `STORE_NAME`, `SUPPORT_EMAIL` | as in `server/.env` |
    | `ALLOW_TEST_PAYMENTS=true` | *only* for a trial without Razorpay keys; remove before going live |
