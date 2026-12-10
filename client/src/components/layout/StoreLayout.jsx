@@ -52,6 +52,12 @@ function StoreShell() {
       <footer className={`border-t ${bar}`}>
         <div className={`mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm sm:flex-row sm:justify-between sm:px-6 ${isLanding ? 'text-violet-200/60' : 'text-brand-300'}`}>
           <p>© {new Date().getFullYear()} EditProKit. Instant digital delivery.</p>
+          <p>
+            Bought before on another device?{' '}
+            <Link to="/downloads" className={`font-medium underline ${isLanding ? 'text-violet-100' : 'text-brand-100'}`}>
+              Restore your purchases
+            </Link>
+          </p>
           <p>Secure payments by Razorpay</p>
         </div>
       </footer>

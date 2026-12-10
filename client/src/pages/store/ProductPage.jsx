@@ -143,6 +143,15 @@ export default function ProductPage() {
               </button>
             ))}
 
+          {!ownedToken && (
+            <p className="mt-3 text-center text-xs text-zinc-500">
+              Bought this before?{' '}
+              <Link to="/downloads" className="font-medium text-brand-700 underline">
+                Restore your purchases
+              </Link>
+            </p>
+          )}
+
           <ul className="mt-8 space-y-3 text-sm text-zinc-600">
             <li className="flex items-center gap-3"><Zap size={16} className="text-zinc-400" /> Instant download after payment</li>
             <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-zinc-400" /> Secure checkout by Razorpay (UPI, cards, netbanking)</li>

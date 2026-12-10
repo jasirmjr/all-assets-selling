@@ -11,7 +11,10 @@ const rupees = (paise) => `₹${(paise / 100).toLocaleString('en-IN', { maximumF
 // The email links to the order page (not the raw file URL), which only works for paid orders
 // and stops working if the order is refunded.
 const orderLink = (order) => `${env.clientUrl}/order/${order.downloadToken}`;
-const restoreLink = (email) => `${env.clientUrl}/downloads?restore=${encodeURIComponent(createRestoreToken(email))}`;
+const restoreLink = (email, expiresIn) =>
+  `${env.clientUrl}/downloads?restore=${encodeURIComponent(createRestoreToken(email, expiresIn))}`;
+// Receipts are kept for a long time, so their restore link lasts longer than the 1-hour "email me my link" one
+const RECEIPT_RESTORE_DAYS = 30;
 
 function layout(title, bodyHtml) {
   const support = env.supportEmail
@@ -33,6 +36,7 @@ const button = (href, label) =>
 
 function receiptEmail(order) {
   const link = orderLink(order);
+  const restore = order.customerEmail ? restoreLink(order.customerEmail, `${RECEIPT_RESTORE_DAYS}d`) : '';
   const name = order.customerName ? ` ${order.customerName.split(' ')[0]}` : '';
   const discount = order.discountAmount
     ? `<tr><td style="padding:4px 0;color:#71717a">Discount${order.couponCode ? ` (${esc(order.couponCode)})` : ''}</td><td align="right" style="padding:4px 0">-${rupees(order.discountAmount)}</td></tr>`
@@ -42,6 +46,7 @@ function receiptEmail(order) {
     `<p style="margin:0 0 20px;color:#52525b;line-height:1.5">Your payment was successful. Download your files any time from the link below. Keep this email, it's your permanent download link.</p>
 <p style="margin:0 0 28px">${button(link, 'Download your files')}</p>
 ${order.product.howToVideo ? `<p style="margin:-12px 0 28px;color:#52525b">New to this pack? <a href="${esc(order.product.howToVideo)}" style="color:#7c3aed;font-weight:600">Watch how to use it</a></p>` : ''}
+${restore ? `<p style="margin:-12px 0 28px;font-size:13px;color:#52525b">Using another phone or computer? <a href="${esc(restore)}" style="color:#7c3aed;font-weight:600">Restore all your purchases there</a> (link works for ${RECEIPT_RESTORE_DAYS} days).</p>` : ''}
 <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #e4e4e7;padding-top:12px">
 <tr><td style="padding:4px 0;font-weight:600">${esc(order.product.title)}</td><td align="right" style="padding:4px 0">${rupees(order.listPrice)}</td></tr>
 ${discount}
@@ -57,6 +62,9 @@ Paid: ${rupees(order.amount)}
 
 Download your files: ${link}
 ${order.product.howToVideo ? `How to use it: ${order.product.howToVideo}
+` : ''}${restore ? `
+Using another phone or computer? Restore all your purchases there (works for ${RECEIPT_RESTORE_DAYS} days):
+${restore}
 ` : ''}
 Keep this email, it's your permanent download link.
 Order ${order.id.slice(-8).toUpperCase()}`;
@@ -109,18 +117,13 @@ export async function sendAlreadyOwned(email, productId) {
     orderBy: { paidAt: 'desc' },
   });
   if (!order) return false;
+  // The receipt already carries the restore link for other devices
   const { html, text } = receiptEmail(order);
-  const restore = restoreLink(order.customerEmail);
   await sendMail({
     to: order.customerEmail,
     subject: `You already own ${order.product.title}: here's your download`,
-    html: html
-      .replace('Thanks for your purchase', 'You already own this pack. Thanks again')
-      .replace(
-        '<table width="100%"',
-        `<p style="margin:-12px 0 24px;font-size:13px;color:#52525b">Browsing on a new device? <a href="${esc(restore)}" style="color:#7c3aed;font-weight:600">Restore all your purchases on this browser</a></p>\n<table width="100%"`,
-      ),
-    text: `${text}\n\nRestore all purchases on this browser: ${restore}`,
+    html: html.replace('Thanks for your purchase', 'You already own this pack. Thanks again'),
+    text: text.replace('Thanks for your purchase', 'You already own this pack. Thanks again'),
   }).catch((e) => console.error('already-owned email', e.message));
   return true;
 }

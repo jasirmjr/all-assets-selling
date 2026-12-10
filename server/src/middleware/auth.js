@@ -57,8 +57,9 @@ export function getBuyerEmailFromCookie(req) {
   }
 }
 
-export function createRestoreToken(email) {
-  return jwt.sign({ sub: email.toLowerCase(), type: 'restore' }, env.jwtSecret, { expiresIn: '1h' });
+/** One-click link that unlocks all of an email's purchases on another browser. Default 1 hour; receipts use longer. */
+export function createRestoreToken(email, expiresIn = '1h') {
+  return jwt.sign({ sub: email.toLowerCase(), type: 'restore' }, env.jwtSecret, { expiresIn, algorithm: 'HS256' });
 }
 
 export function verifyRestoreToken(token) {
