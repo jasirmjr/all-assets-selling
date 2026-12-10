@@ -113,9 +113,13 @@ router.post('/checkout/verify', rateLimit({ windowMs: 60 * 1000, limit: 20 }), a
   res.json({ token: order.downloadToken });
 });
 
-/** Local development only: completes a payment without Razorpay. Never available on the live site. */
+/**
+ * Completes a payment without Razorpay: local development, or a trial deploy with ALLOW_TEST_PAYMENTS=true.
+ * Off as soon as Razorpay keys are set.
+ */
 router.post('/checkout/test-pay', async (req, res) => {
-  if (!env.paymentTestMode || env.isProd) throw new HttpError(404, 'Not found');
+  const allowed = env.paymentTestMode && (!env.isProd || process.env.ALLOW_TEST_PAYMENTS === 'true');
+  if (!allowed) throw new HttpError(404, 'Not found');
   const { razorpayOrderId, email } = parse(
     z.object({ razorpayOrderId: z.string(), email: z.string().trim().email().optional() }),
     req.body,
