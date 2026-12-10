@@ -7,8 +7,9 @@ import { prisma } from '../lib/prisma.js';
 import { HttpError, notFound, parse } from '../lib/http.js';
 import { razorpay, verifyPaymentSignature, verifyWebhookSignature } from '../lib/razorpay.js';
 import { quote } from '../services/pricing.service.js';
-import { markOrderPaid } from '../services/order.service.js';
-import { sendOrderLinksTo } from '../services/email.service.js';
+import { loadOwnedMap, markOrderPaid } from '../services/order.service.js';
+import { sendAlreadyOwned, sendOrderLinksTo } from '../services/email.service.js';
+import { clearBuyerCookie, getBuyerEmailFromCookie, setBuyerCookie, verifyRestoreToken } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -20,6 +21,8 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
   const data = parse(
     z.object({
       productId: z.string(),
+      // Asked before payment so a buyer never pays twice for the same pack
+      email: z.string().trim().toLowerCase().email().max(200).optional(),
       couponCode: z.string().trim().max(40).optional(),
       ref: z.string().max(40).optional(),
       visitorId: z.string().max(64).optional(),
@@ -29,6 +32,12 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
 
   const product = await prisma.product.findFirst({ where: { id: data.productId, status: 'ACTIVE' } });
   if (!product) throw notFound('This product is not available');
+
+  // Already bought with this email (through any influencer, link or coupon)? Don't charge again:
+  // email them the download link. No new order, so no second commission either.
+  if (data.email && (await sendAlreadyOwned(data.email, product.id))) {
+    return res.json({ alreadyOwned: true, email: data.email, emailTestMode: env.emailTestMode });
+  }
 
   const q = await quote({
     product,
@@ -54,6 +63,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
       source: q.source,
       couponCode: q.couponCode,
       visitorId: data.visitorId,
+      customerEmail: data.email ?? null,
       listPrice: q.listPrice,
       discountAmount: q.discountAmount,
       amount: q.amount,
@@ -71,6 +81,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
     keyId: env.razorpay.keyId,
     testMode: env.paymentTestMode,
     productTitle: product.title,
+    email: data.email ?? null,
   });
 });
 
@@ -97,6 +108,7 @@ router.post('/checkout/verify', async (req, res) => {
   const payment = await razorpay.payments.fetch(data.razorpay_payment_id).catch(() => null);
   const order = await markOrderPaid(data.razorpay_order_id, data.razorpay_payment_id, payment);
   if (!order) throw notFound('Order not found');
+  if (order.status === 'PAID' && order.customerEmail) setBuyerCookie(res, order.customerEmail);
   res.json({ token: order.downloadToken });
 });
 
@@ -110,6 +122,7 @@ router.post('/checkout/test-pay', async (req, res) => {
   // Stands in for the email the buyer would type into the Razorpay popup
   const order = await markOrderPaid(razorpayOrderId, `test_pay_${Date.now()}`, email ? { email } : null);
   if (!order) throw notFound('Order not found');
+  if (order.status === 'PAID' && order.customerEmail) setBuyerCookie(res, order.customerEmail);
   res.json({ token: order.downloadToken });
 });
 
@@ -126,13 +139,19 @@ router.post('/checkout/failed', async (req, res) => {
 router.get('/orders/:token', async (req, res) => {
   const order = await prisma.order.findUnique({
     where: { downloadToken: req.params.token },
-    include: { product: { select: { title: true, thumbnail: true, downloadUrl: true } } },
+    include: { product: { select: { id: true, slug: true, title: true, thumbnail: true, downloadUrl: true, howToVideo: true } } },
   });
   if (!order) throw notFound('Order not found');
+  const paid = order.status === 'PAID';
+  if (paid && order.customerEmail) setBuyerCookie(res, order.customerEmail);
   res.json({
     order: {
       status: order.status,
+      productId: order.product.id,
+      productSlug: order.product.slug,
       productTitle: order.product.title,
+      // Tutorial only for paid orders
+      howToVideo: paid ? order.product.howToVideo : null,
       thumbnail: order.product.thumbnail,
       amount: order.amount,
       discountAmount: order.discountAmount,
@@ -143,6 +162,32 @@ router.get('/orders/:token', async (req, res) => {
       hasDownload: Boolean(order.product.downloadUrl),
     },
   });
+});
+
+/** Returns active (PAID) purchases from the verified buyer cookie and/or local tokens. */
+router.post('/orders/owned', async (req, res) => {
+  const { tokens } = parse(
+    z.object({ tokens: z.array(z.string().min(1)).max(50).optional().default([]) }),
+    req.body,
+  );
+  const email = getBuyerEmailFromCookie(req);
+  const owned = await loadOwnedMap({ email, tokens });
+  res.json({ email, owned });
+});
+
+/** Verifies an email magic-link token, sets the buyer session cookie, and returns all paid packs. */
+router.post('/orders/restore', rateLimit({ windowMs: 15 * 60 * 1000, limit: 20 }), async (req, res) => {
+  const { token } = parse(z.object({ token: z.string().min(1) }), req.body);
+  const email = verifyRestoreToken(token);
+  setBuyerCookie(res, email);
+  const owned = await loadOwnedMap({ email });
+  res.json({ email, owned });
+});
+
+/** Clears the buyer session cookie on shared devices. */
+router.post('/orders/forget', (_req, res) => {
+  clearBuyerCookie(res);
+  res.json({ ok: true });
 });
 
 /**

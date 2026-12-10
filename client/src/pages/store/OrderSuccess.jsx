@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
-import { CheckCircle2, Download } from 'lucide-react';
+import { CheckCircle2, Download, ExternalLink, PlayCircle } from 'lucide-react';
+import { saveOwned } from '../../lib/owned';
+import { useOwned } from '../../context/OwnedContext';
 import { useFetch } from '../../hooks/useFetch';
 import { formatINR } from '../../lib/format';
 import { EmptyState, Spinner } from '../../components/ui/Card';
@@ -7,6 +10,17 @@ import { EmptyState, Spinner } from '../../components/ui/Card';
 export default function OrderSuccess() {
   const { token } = useParams();
   const { data, loading, error } = useFetch(`/orders/${token}`);
+  const { refreshOwned, setBuyerEmail } = useOwned() || {};
+
+  // Remember the purchase on this device & sync any sibling purchases tied to the buyer's email
+  const order = data?.order;
+  useEffect(() => {
+    if (order?.status === 'PAID') {
+      saveOwned(order.productId, token);
+      if (order.customerEmail) setBuyerEmail?.(order.customerEmail);
+      refreshOwned?.();
+    }
+  }, [order, token, refreshOwned, setBuyerEmail]);
 
   if (loading) return <Spinner />;
   if (error) return <EmptyState title="Order not found" />;
@@ -15,7 +29,7 @@ export default function OrderSuccess() {
   const paid = o.status === 'PAID';
 
   return (
-    <div className="mx-auto max-w-lg px-4 py-16 text-center">
+    <div className="mx-auto max-w-2xl px-4 py-16 text-center">
       {paid ? (
         <CheckCircle2 size={48} className="mx-auto text-emerald-500" strokeWidth={1.5} />
       ) : (
@@ -32,13 +46,27 @@ export default function OrderSuccess() {
         )}
       </p>
 
-      {paid && o.hasDownload && (
-        <a
-          href={`/api/download/${token}`}
-          className="mt-8 inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 font-medium text-white hover:bg-brand-700"
-        >
-          <Download size={18} /> Download now
-        </a>
+      {paid && (o.hasDownload || o.howToVideo) && (
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          {o.hasDownload && (
+            <a
+              href={`/api/download/${token}`}
+              className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand-600 px-6 font-medium text-white hover:bg-brand-700"
+            >
+              <Download size={18} /> Download now
+            </a>
+          )}
+          {o.howToVideo && (
+            <a
+              href={o.howToVideo}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-12 items-center gap-2 rounded-xl border border-brand-200 bg-white px-6 font-medium text-brand-700 shadow-sm hover:bg-brand-50"
+            >
+              <PlayCircle size={18} /> How to use <ExternalLink size={14} className="opacity-70" />
+            </a>
+          )}
+        </div>
       )}
       {paid && !o.hasDownload && (
         <p className="mt-8 rounded-lg bg-zinc-50 p-4 text-sm text-zinc-600">
@@ -51,6 +79,7 @@ export default function OrderSuccess() {
           We've emailed this download link to <b>{o.customerEmail}</b>. Check your spam folder if you don't see it.
         </p>
       )}
+
       <p className="mt-3 text-xs text-zinc-500">
         Bookmark this page, it's your permanent download link. Lost it later?{' '}
         <Link to="/downloads" className="underline">Get your links by email</Link>.

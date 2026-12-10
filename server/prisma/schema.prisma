@@ -74,6 +74,7 @@ model Product {
   previewVideo   String? // YouTube/Vimeo/mp4 URL or /uploads/...
   thumbnail      String?
   downloadUrl    String? // private: only revealed after payment
+  howToVideo     String? // private: "how to use" YouTube video, shown only to buyers
   status         String   @default("ACTIVE") // ACTIVE | DRAFT | ARCHIVED
   sortOrder      Int      @default(0)
   createdAt      DateTime @default(now())

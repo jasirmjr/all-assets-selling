@@ -1,6 +1,7 @@
 import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
 import { sendMail } from '../lib/mailer.js';
+import { createRestoreToken } from '../middleware/auth.js';
 
 const esc = (s = '') =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -10,6 +11,7 @@ const rupees = (paise) => `₹${(paise / 100).toLocaleString('en-IN', { maximumF
 // The email links to the order page (not the raw file URL), which only works for paid orders
 // and stops working if the order is refunded.
 const orderLink = (order) => `${env.clientUrl}/order/${order.downloadToken}`;
+const restoreLink = (email) => `${env.clientUrl}/downloads?restore=${encodeURIComponent(createRestoreToken(email))}`;
 
 function layout(title, bodyHtml) {
   const support = env.supportEmail
@@ -39,6 +41,7 @@ function receiptEmail(order) {
     `Thanks for your purchase${esc(name)}!`,
     `<p style="margin:0 0 20px;color:#52525b;line-height:1.5">Your payment was successful. Download your files any time from the link below. Keep this email, it's your permanent download link.</p>
 <p style="margin:0 0 28px">${button(link, 'Download your files')}</p>
+${order.product.howToVideo ? `<p style="margin:-12px 0 28px;color:#52525b">New to this pack? <a href="${esc(order.product.howToVideo)}" style="color:#7c3aed;font-weight:600">Watch how to use it</a></p>` : ''}
 <table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;border-top:1px solid #e4e4e7;padding-top:12px">
 <tr><td style="padding:4px 0;font-weight:600">${esc(order.product.title)}</td><td align="right" style="padding:4px 0">${rupees(order.listPrice)}</td></tr>
 ${discount}
@@ -53,7 +56,8 @@ ${order.product.title}
 Paid: ${rupees(order.amount)}
 
 Download your files: ${link}
-
+${order.product.howToVideo ? `How to use it: ${order.product.howToVideo}
+` : ''}
 Keep this email, it's your permanent download link.
 Order ${order.id.slice(-8).toUpperCase()}`;
   return { subject: `Your download: ${order.product.title}`, html, text };
@@ -93,7 +97,35 @@ export async function resendOrderReceipt(orderId, toEmail) {
   return prisma.order.update({ where: { id: orderId }, data: { emailSentAt: new Date(), customerEmail: to } });
 }
 
-/** "Lost your download?": emails every paid order for this address in one message. */
+/**
+ * Buyer tried to buy a pack they already own: email them the existing download link instead of charging again.
+ * Sent to the inbox (never shown on screen), so typing someone else's email reveals nothing.
+ * Returns true if this email already owns the product.
+ */
+export async function sendAlreadyOwned(email, productId) {
+  const order = await prisma.order.findFirst({
+    where: { customerEmail: email.toLowerCase(), productId, status: 'PAID' },
+    include: { product: true },
+    orderBy: { paidAt: 'desc' },
+  });
+  if (!order) return false;
+  const { html, text } = receiptEmail(order);
+  const restore = restoreLink(order.customerEmail);
+  await sendMail({
+    to: order.customerEmail,
+    subject: `You already own ${order.product.title}: here's your download`,
+    html: html
+      .replace('Thanks for your purchase', 'You already own this pack. Thanks again')
+      .replace(
+        '<table width="100%"',
+        `<p style="margin:-12px 0 24px;font-size:13px;color:#52525b">Browsing on a new device? <a href="${esc(restore)}" style="color:#7c3aed;font-weight:600">Restore all your purchases on this browser</a></p>\n<table width="100%"`,
+      ),
+    text: `${text}\n\nRestore all purchases on this browser: ${restore}`,
+  }).catch((e) => console.error('already-owned email', e.message));
+  return true;
+}
+
+/** "Lost your download?": emails a one-click magic restore link plus every paid order for this address. */
 export async function sendOrderLinksTo(email) {
   const orders = await prisma.order.findMany({
     where: { customerEmail: email.toLowerCase(), status: 'PAID' },
@@ -103,6 +135,7 @@ export async function sendOrderLinksTo(email) {
   });
   if (!orders.length) return false;
 
+  const restore = restoreLink(email);
   const rows = orders
     .map(
       (o) =>
@@ -111,10 +144,12 @@ export async function sendOrderLinksTo(email) {
     .join('');
   const html = layout(
     'Your downloads',
-    `<p style="margin:0 0 20px;color:#52525b;line-height:1.5">Here are the download links for everything you've bought with this email address.</p>
-<table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows}</table>`,
+    `<p style="margin:0 0 20px;color:#52525b;line-height:1.5">Click below to restore all your purchases on your current browser (so owned packs show as purchased), or open any download directly.</p>
+<p style="margin:0 0 24px">${button(restore, 'Restore all purchases')}</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="font-size:14px">${rows}</table>
+<p style="margin:16px 0 0;font-size:12px;color:#a1a1aa">This restore link expires in 1 hour. Your individual download links never expire.</p>`,
   );
-  const text = `Your downloads\n\n${orders.map((o) => `${o.product.title}\n${orderLink(o)}`).join('\n\n')}`;
+  const text = `Your downloads\n\nRestore all purchases on this browser (expires in 1 hour):\n${restore}\n\n${orders.map((o) => `${o.product.title}\n${orderLink(o)}`).join('\n\n')}`;
   await sendMail({ to: email, subject: `Your downloads from ${env.storeName}`, html, text });
   return true;
 }

@@ -17,6 +17,16 @@ const optionalText = z
   .nullable()
   .transform((v) => v || null);
 
+const optionalUrl = optionalText.refine((v) => {
+  if (!v) return true;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'http:' || u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}, 'must be a valid http(s) URL');
+
 const productSchema = z.object({
   title: z.string().trim().min(2).max(200),
   slug: z
@@ -32,7 +42,8 @@ const productSchema = z.object({
   couponPrice: z.number().int().min(100, 'minimum offer price is ₹1').optional().nullable(), // paise
   previewVideo: optionalText,
   thumbnail: optionalText,
-  downloadUrl: optionalText,
+  downloadUrl: optionalUrl,
+  howToVideo: optionalUrl,
   status: z.enum(['ACTIVE', 'DRAFT', 'ARCHIVED']).default('ACTIVE'),
   sortOrder: z.number().int().default(0),
 });

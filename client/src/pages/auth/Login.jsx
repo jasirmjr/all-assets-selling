@@ -1,29 +1,24 @@
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router';
-import { useAuth, homeFor } from '../../context/AuthContext';
+import { useAuth } from '../../context/AuthContext';
 import Button from '../../components/ui/Button';
 import { Input } from '../../components/ui/Field';
 import { ErrorBox } from '../../components/ui/Card';
 import AuthCard from '../../components/layout/AuthCard';
 
+/** Sign-in form, rendered in place by ProtectedRoute on the private links. */
 export default function Login() {
-  const { user, login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { login } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-
-  if (user) return <Navigate to={homeFor(user)} replace />;
 
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
     try {
-      const u = await login(form.email, form.password);
-      const from = location.state?.from;
-      navigate(from && from.startsWith(homeFor(u)) ? from : homeFor(u), { replace: true });
+      // On success the auth state updates and ProtectedRoute shows the page.
+      await login(form.email, form.password);
     } catch (err) {
       setError(err);
       setLoading(false);
@@ -31,17 +26,13 @@ export default function Login() {
   };
 
   return (
-    <AuthCard
-      title="Log in"
-      subtitle="Admin and partner accounts"
-      footer={<>Partner accounts are created by the store admin.</>}
-    >
+    <AuthCard title="Sign in" subtitle="Enter your account details to continue">
       <form onSubmit={submit} className="space-y-4">
         <Input label="Email" type="email" required autoFocus value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <Input label="Password" type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <ErrorBox error={error} />
         <Button type="submit" className="w-full" loading={loading}>
-          Log in
+          Sign in
         </Button>
       </form>
     </AuthCard>

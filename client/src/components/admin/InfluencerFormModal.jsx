@@ -6,10 +6,12 @@ import { Input, Select, Textarea } from '../ui/Field';
 import { storeLink } from '../../lib/referral';
 import { ErrorBox } from '../ui/Card';
 
+const DEFAULT_PASSWORD = 'prekit@4368';
+
 const blank = {
   name: '',
   email: '',
-  password: '',
+  password: DEFAULT_PASSWORD,
   status: 'ACTIVE',
   commissionRate: 10,
   couponCode: '',
@@ -98,11 +100,11 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
         <Input
           label={influencer ? 'New password' : 'Password'}
           type="text"
-          required={!influencer}
           minLength={8}
+          placeholder={influencer ? '' : DEFAULT_PASSWORD}
           value={form.password}
           onChange={set('password')}
-          hint={influencer ? 'Leave empty to keep current password' : 'Share this with the influencer'}
+          hint={influencer ? 'Leave empty to keep current password' : `Defaults to ${DEFAULT_PASSWORD}. Share this with the influencer.`}
         />
         <Select label="Status" value={form.status} onChange={set('status')}>
           <option value="ACTIVE">Active</option>

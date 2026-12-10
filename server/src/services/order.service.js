@@ -29,3 +29,38 @@ export async function markOrderPaid(razorpayOrderId, razorpayPaymentId, payment 
   if (order?.status === 'PAID') await sendOrderReceipt(order.id).catch((e) => console.error('receipt email', e));
   return order;
 }
+
+/**
+ * Loads all active (PAID) purchases matching a verified buyer email and/or local download tokens.
+ * Refunds are automatically excluded because status must be PAID.
+ */
+export async function loadOwnedMap({ email = null, tokens = [] } = {}) {
+  const or = [];
+  if (email) or.push({ customerEmail: email.toLowerCase() });
+  if (tokens.length) or.push({ downloadToken: { in: tokens } });
+  if (!or.length) return {};
+
+  const orders = await prisma.order.findMany({
+    where: { status: 'PAID', OR: or },
+    include: {
+      product: { select: { id: true, title: true, slug: true, category: true, downloadUrl: true, howToVideo: true } },
+    },
+    orderBy: { paidAt: 'desc' },
+  });
+
+  const owned = {};
+  for (const o of orders) {
+    if (owned[o.productId]) continue;
+    owned[o.productId] = {
+      token: o.downloadToken,
+      productId: o.productId,
+      title: o.product.title,
+      slug: o.product.slug,
+      category: o.product.category,
+      hasDownload: Boolean(o.product.downloadUrl),
+      howToVideo: o.product.howToVideo || null,
+      paidAt: o.paidAt,
+    };
+  }
+  return owned;
+}

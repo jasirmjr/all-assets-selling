@@ -30,7 +30,7 @@ function discount(p) {
 export default function Home() {
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('featured');
-  const { buy, buyingId } = useBuyNow();
+  const { buy, buyingId, buyDialog } = useBuyNow();
   // Load everything once; category filtering and sorting happen instantly in the browser
   const { data, loading, error } = useFetch('/products');
   const all = data?.products || [];
@@ -119,6 +119,7 @@ export default function Home() {
           </div>
         )}
       </section>
+      {buyDialog}
     </>
   );
 }

@@ -44,6 +44,16 @@ The email never contains the raw file URL, and the link stops working if the ord
 Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` in `server/.env`. `.env.example` has
 the settings for Gmail, Brevo and Resend. Without `SMTP_HOST`, emails are printed in the server console instead.
 
+## Buyers never pay twice
+
+- **Same device:** after a purchase the browser remembers it, so "Buy now" becomes "Open download"
+  (works whichever influencer link or coupon they come through).
+- **Any device:** checkout asks for the email first. If that email already bought the pack, nothing is
+  charged and the download link is emailed to that address (never shown on screen, so typing someone
+  else's email reveals nothing). No new order, so no second commission.
+- **How-to video:** each product can have a private "How to use" YouTube link. Only buyers see it, on
+  their download page and in the receipt email.
+
 ## Money records
 
 Nothing about money is ever deleted, so the history between the store, buyers and influencers is always complete.

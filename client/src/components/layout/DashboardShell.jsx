@@ -22,7 +22,7 @@ export default function DashboardShell({ nav, badge, banner }) {
 
   const onLogout = async () => {
     await logout();
-    navigate('/login');
+    navigate('/', { replace: true });
   };
 
   const sidebar = (

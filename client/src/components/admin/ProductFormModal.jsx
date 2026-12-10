@@ -17,6 +17,7 @@ const blank = {
   couponPrice: '',
   previewVideo: '',
   downloadUrl: '',
+  howToVideo: '',
   status: 'ACTIVE',
   sortOrder: 0,
 };
@@ -74,6 +75,7 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
       description: form.description,
       previewVideo: form.previewVideo,
       downloadUrl: form.downloadUrl,
+      howToVideo: form.howToVideo,
       status: form.status,
       sortOrder: Number(form.sortOrder) || 0,
       price,
@@ -174,6 +176,17 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
           <option value="ARCHIVED">Archived</option>
         </Select>
         <Input label="Sort order" type="number" value={form.sortOrder} onChange={set('sortOrder')} hint="Lower shows first" />
+
+        <Section step="5" title="How to use (optional)" />
+        <Input
+          className="sm:col-span-2"
+          label="YouTube link"
+          type="url"
+          value={form.howToVideo}
+          onChange={set('howToVideo')}
+          placeholder="https://www.youtube.com/watch?v=… or https://youtu.be/…"
+          hint="Optional. Only shown as a “How to use” button to buyers who purchase this pack (leave empty to hide it)."
+        />
         <div className="sm:col-span-2">
           <ErrorBox error={error} />
         </div>

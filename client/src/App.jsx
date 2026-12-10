@@ -10,8 +10,6 @@ import ProductPage from './pages/store/ProductPage';
 import OrderSuccess from './pages/store/OrderSuccess';
 import FindDownloads from './pages/store/FindDownloads';
 
-import Login from './pages/auth/Login';
-
 import AdminOverview from './pages/admin/Overview';
 import AdminProducts from './pages/admin/Products';
 import AdminInfluencers from './pages/admin/Influencers';
@@ -43,8 +41,8 @@ export default function App() {
         <Route path="downloads" element={<FindDownloads />} />
       </Route>
 
-      {/* Auth (influencer accounts are created by the admin) */}
-      <Route path="login" element={<Login />} />
+      {/* Private areas: no public login page. The sign-in form only appears at the
+          direct /admin and /dashboard links, and nothing on the store links to them. */}
 
       {/* Admin dashboard */}
       <Route path="admin" element={<ProtectedRoute role="ADMIN"><AdminLayout /></ProtectedRoute>}>

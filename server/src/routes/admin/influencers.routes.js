@@ -112,8 +112,19 @@ router.get('/:id/performance', async (req, res) => {
   res.json({ days: await influencerDaily(req.params.id, dateRange(req.query)) });
 });
 
+const DEFAULT_INFLUENCER_PASSWORD = process.env.DEFAULT_INFLUENCER_PASSWORD || 'prekit@4368';
+
 router.post('/', async (req, res) => {
-  const data = parse(profileSchema.extend({ password: z.string().min(8, 'must be at least 8 characters') }), req.body);
+  const data = parse(
+    profileSchema.extend({
+      password: z
+        .string()
+        .optional()
+        .transform((v) => (v?.trim() ? v : DEFAULT_INFLUENCER_PASSWORD))
+        .pipe(z.string().min(8, 'must be at least 8 characters')),
+    }),
+    req.body,
+  );
   const { password, ...rest } = data;
   const { user, influencer } = splitUser(rest);
   await assertCodeFree(influencer.couponCode);

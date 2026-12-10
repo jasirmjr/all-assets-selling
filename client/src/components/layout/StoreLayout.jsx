@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router';
-import { useAuth, homeFor } from '../../context/AuthContext';
+import { OwnedProvider, useOwned } from '../../context/OwnedContext';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
 
 // Green store pages: light links on the dark green header. Landing page: violet night theme.
@@ -9,8 +9,17 @@ const linkStyles = {
 };
 
 export default function StoreLayout() {
+  return (
+    <OwnedProvider>
+      <StoreShell />
+    </OwnedProvider>
+  );
+}
+
+function StoreShell() {
   useReferralCapture();
-  const { user } = useAuth();
+  const { owned } = useOwned();
+  const ownedCount = Object.keys(owned).length;
   // The landing page uses the violet night theme; other store pages stay green
   const isLanding = useLocation().pathname === '/';
   const navLink = linkStyles[isLanding ? 'night' : 'dark'];
@@ -27,18 +36,14 @@ export default function StoreLayout() {
             Prekit
           </Link>
           <nav className="flex items-center gap-1 text-sm">
-            <Link to="/downloads" className={navLink}>
+            <Link to="/downloads" className={`inline-flex items-center gap-1.5 ${navLink}`}>
               My downloads
+              {ownedCount > 0 && (
+                <span className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${isLanding ? 'bg-emerald-500/25 text-emerald-200' : 'bg-emerald-500 text-white'}`}>
+                  {ownedCount}
+                </span>
+              )}
             </Link>
-            {user ? (
-              <Link to={homeFor(user)} className={navLink}>
-                Dashboard
-              </Link>
-            ) : (
-              <Link to="/login" className={navLink}>
-                Log in
-              </Link>
-            )}
           </nav>
         </div>
       </header>

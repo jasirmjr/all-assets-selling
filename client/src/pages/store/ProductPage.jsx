@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Download, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
 import { CATEGORIES, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
 import { useBuyNow } from '../../hooks/useBuyNow';
+import { useOwned } from '../../context/OwnedContext';
 import { api } from '../../api/client';
 import Button from '../../components/ui/Button';
 import { EmptyState, Spinner } from '../../components/ui/Card';
@@ -12,7 +13,7 @@ import { EmptyState, Spinner } from '../../components/ui/Card';
 export default function ProductPage() {
   const { slug } = useParams();
   const { data, loading, error } = useFetch(`/products/${slug}`);
-  const { buy, buyingId } = useBuyNow();
+  const { buy, buyingId, buyDialog } = useBuyNow();
   // Optional coupon — never required to buy
   const [showCoupon, setShowCoupon] = useState(false);
   const [couponInput, setCouponInput] = useState('');
@@ -43,6 +44,10 @@ export default function ProductPage() {
 
   const p = data.product;
   const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
+  const { owned } = useOwned();
+  const ownedItem = owned[p.id];
+  const ownedToken = ownedItem?.token;
+  const howToVideo = ownedItem?.howToVideo;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -64,7 +69,31 @@ export default function ProductPage() {
             <span className={`text-3xl font-semibold ${coupon ? 'text-zinc-400 line-through decoration-2' : ''}`}>{formatINR(p.price)}</span>
             {coupon && <span className="text-3xl font-semibold text-brand-700">{formatINR(coupon.amount)}</span>}
           </div>
-          {offer > 0 && !coupon && (
+          {ownedToken && (
+            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+              <p className="font-medium">You already own this pack.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  to={`/order/${ownedToken}`}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 font-medium text-white hover:bg-emerald-700"
+                >
+                  <Download size={17} /> Open your download
+                </Link>
+                {howToVideo && (
+                  <a
+                    href={howToVideo}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 font-medium text-emerald-800 hover:bg-emerald-100"
+                  >
+                    <PlayCircle size={17} /> How to use <ExternalLink size={14} className="opacity-70" />
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {!ownedToken && offer > 0 && !coupon && (
             <button
               onClick={() => setShowCoupon(true)}
               className="mt-3 flex w-full items-center justify-between rounded-xl bg-brand-50 px-4 py-2.5 text-left text-sm text-brand-800 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
@@ -87,11 +116,13 @@ export default function ProductPage() {
             </div>
           )}
 
-          <Button size="lg" className="mt-6 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
-            Buy now{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
-          </Button>
+          {!ownedToken && (
+            <Button size="lg" className="mt-6 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
+              Buy now{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
+            </Button>
+          )}
 
-          {!coupon &&
+          {!ownedToken && !coupon &&
             (showCoupon ? (
               <form onSubmit={applyCoupon} className="mt-3">
                 <div className="flex gap-2">
@@ -126,6 +157,7 @@ export default function ProductPage() {
           <p className="mt-3 whitespace-pre-line leading-relaxed text-zinc-600">{p.description}</p>
         </div>
       )}
+      {buyDialog}
     </div>
   );
 }
