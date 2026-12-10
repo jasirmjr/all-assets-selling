@@ -70,6 +70,8 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
       commissionRate: q.commissionRate,
       commissionAmount: q.commissionAmount,
       razorpayOrderId: rzpOrder.id,
+      // Unguessable: this token is the only key to the order page and the download
+      downloadToken: crypto.randomBytes(24).toString('base64url'),
     },
   });
 
@@ -86,7 +88,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
 });
 
 /** Step 2: browser sends back Razorpay's response; we verify the signature. */
-router.post('/checkout/verify', async (req, res) => {
+router.post('/checkout/verify', rateLimit({ windowMs: 60 * 1000, limit: 20 }), async (req, res) => {
   const data = parse(
     z.object({
       razorpay_order_id: z.string(),
@@ -108,13 +110,12 @@ router.post('/checkout/verify', async (req, res) => {
   const payment = await razorpay.payments.fetch(data.razorpay_payment_id).catch(() => null);
   const order = await markOrderPaid(data.razorpay_order_id, data.razorpay_payment_id, payment);
   if (!order) throw notFound('Order not found');
-  if (order.status === 'PAID' && order.customerEmail) setBuyerCookie(res, order.customerEmail);
   res.json({ token: order.downloadToken });
 });
 
-/** Local development only: completes a payment without Razorpay. */
+/** Local development only: completes a payment without Razorpay. Never available on the live site. */
 router.post('/checkout/test-pay', async (req, res) => {
-  if (!env.paymentTestMode) throw new HttpError(404, 'Not found');
+  if (!env.paymentTestMode || env.isProd) throw new HttpError(404, 'Not found');
   const { razorpayOrderId, email } = parse(
     z.object({ razorpayOrderId: z.string(), email: z.string().trim().email().optional() }),
     req.body,
@@ -122,7 +123,6 @@ router.post('/checkout/test-pay', async (req, res) => {
   // Stands in for the email the buyer would type into the Razorpay popup
   const order = await markOrderPaid(razorpayOrderId, `test_pay_${Date.now()}`, email ? { email } : null);
   if (!order) throw notFound('Order not found');
-  if (order.status === 'PAID' && order.customerEmail) setBuyerCookie(res, order.customerEmail);
   res.json({ token: order.downloadToken });
 });
 
@@ -136,14 +136,13 @@ router.post('/checkout/failed', async (req, res) => {
 });
 
 /** Order summary for the thank-you page (the token is the secret). */
-router.get('/orders/:token', async (req, res) => {
+router.get('/orders/:token', rateLimit({ windowMs: 60 * 1000, limit: 60 }), async (req, res) => {
   const order = await prisma.order.findUnique({
     where: { downloadToken: req.params.token },
     include: { product: { select: { id: true, slug: true, title: true, thumbnail: true, downloadUrl: true, howToVideo: true } } },
   });
   if (!order) throw notFound('Order not found');
   const paid = order.status === 'PAID';
-  if (paid && order.customerEmail) setBuyerCookie(res, order.customerEmail);
   res.json({
     order: {
       status: order.status,
@@ -165,7 +164,7 @@ router.get('/orders/:token', async (req, res) => {
 });
 
 /** Returns active (PAID) purchases from the verified buyer cookie and/or local tokens. */
-router.post('/orders/owned', async (req, res) => {
+router.post('/orders/owned', rateLimit({ windowMs: 60 * 1000, limit: 30 }), async (req, res) => {
   const { tokens } = parse(
     z.object({ tokens: z.array(z.string().min(1)).max(50).optional().default([]) }),
     req.body,
@@ -201,7 +200,7 @@ router.post('/orders/resend', rateLimit({ windowMs: 15 * 60 * 1000, limit: 5 }),
 });
 
 /** Secure download: only works for paid orders. */
-router.get('/download/:token', async (req, res) => {
+router.get('/download/:token', rateLimit({ windowMs: 60 * 1000, limit: 30 }), async (req, res) => {
   const order = await prisma.order.findUnique({
     where: { downloadToken: req.params.token },
     include: { product: { select: { downloadUrl: true } } },

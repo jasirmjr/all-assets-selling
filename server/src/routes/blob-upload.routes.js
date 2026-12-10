@@ -2,24 +2,16 @@
 // straight from the admin's browser to Vercel Blob. This route only hands out a short-lived upload
 // token, after checking the request comes from a logged-in admin.
 import { Router } from 'express';
-import jwt from 'jsonwebtoken';
 import { handleUpload } from '@vercel/blob/client';
 import { env } from '../config/env.js';
-import { prisma } from '../lib/prisma.js';
 import { HttpError } from '../lib/http.js';
-import { AUTH_COOKIE } from '../middleware/auth.js';
+import { getSessionUser } from '../middleware/auth.js';
 
 const router = Router();
 
 async function assertAdmin(req) {
-  try {
-    const { sub } = jwt.verify(req.cookies?.[AUTH_COOKIE] || '', env.jwtSecret);
-    const user = await prisma.user.findUnique({ where: { id: sub }, select: { role: true } });
-    if (user?.role === 'ADMIN') return;
-  } catch {
-    // fall through
-  }
-  throw new HttpError(401, 'Only the admin can upload files');
+  const user = await getSessionUser(req).catch(() => null);
+  if (user?.role !== 'ADMIN') throw new HttpError(401, 'Only the admin can upload files');
 }
 
 router.post('/', async (req, res) => {

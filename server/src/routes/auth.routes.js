@@ -7,7 +7,9 @@ import { HttpError, parse } from '../lib/http.js';
 import { setAuthCookie, clearAuthCookie, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
-const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30 });
+const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true });
+// Compared against when the email doesn't exist, so the response time doesn't reveal which emails have accounts
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
 
 export function publicUser(user) {
   return {
@@ -30,9 +32,8 @@ router.post('/login', limiter, async (req, res) => {
     where: { email: email.toLowerCase() },
     include: { influencer: true },
   });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-    throw new HttpError(401, 'Wrong email or password');
-  }
+  const ok = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
+  if (!user || !ok) throw new HttpError(401, 'Wrong email or password');
   setAuthCookie(res, user);
   res.json({ user: publicUser(user) });
 });
@@ -48,7 +49,7 @@ router.get('/me', requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
 });
 
-router.post('/change-password', requireAuth, async (req, res) => {
+router.post('/change-password', limiter, requireAuth, async (req, res) => {
   const { currentPassword, newPassword } = parse(
     z.object({ currentPassword: z.string(), newPassword: z.string().min(8, 'must be at least 8 characters') }),
     req.body,
@@ -56,10 +57,12 @@ router.post('/change-password', requireAuth, async (req, res) => {
   if (!(await bcrypt.compare(currentPassword, req.user.passwordHash))) {
     throw new HttpError(400, 'Current password is wrong');
   }
-  await prisma.user.update({
+  const updated = await prisma.user.update({
     where: { id: req.user.id },
     data: { passwordHash: await bcrypt.hash(newPassword, 10) },
   });
+  // Every other session (other devices) is now logged out; keep this one signed in
+  setAuthCookie(res, updated);
   res.json({ ok: true });
 });
 

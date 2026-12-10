@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { prisma } from '../lib/prisma.js';
@@ -13,13 +14,24 @@ const cookieOpts = (maxAge) => ({
   maxAge,
 });
 
+/**
+ * Short fingerprint of the user's current password hash, stored in the session token.
+ * Changing or resetting a password changes it, which logs out every existing session.
+ */
+const passwordVersion = (user) =>
+  crypto.createHmac('sha256', env.jwtSecret).update(user.passwordHash).digest('base64url').slice(0, 16);
+
 export function setAuthCookie(res, user) {
-  const token = jwt.sign({ sub: user.id, role: user.role }, env.jwtSecret, { expiresIn: '7d' });
+  const token = jwt.sign({ sub: user.id, type: 'session', pv: passwordVersion(user) }, env.jwtSecret, {
+    expiresIn: '7d',
+    algorithm: 'HS256',
+  });
   res.cookie(AUTH_COOKIE, token, cookieOpts(7 * 24 * 60 * 60 * 1000));
 }
 
 export function clearAuthCookie(res) {
-  res.clearCookie(AUTH_COOKIE);
+  const { maxAge, ...opts } = cookieOpts(0);
+  res.clearCookie(AUTH_COOKIE, opts);
 }
 
 /** Persistent httpOnly cookie remembering a verified buyer email across tabs/visits. */
@@ -30,14 +42,15 @@ export function setBuyerCookie(res, email) {
 }
 
 export function clearBuyerCookie(res) {
-  res.clearCookie(BUYER_COOKIE);
+  const { maxAge, ...opts } = cookieOpts(0);
+  res.clearCookie(BUYER_COOKIE, opts);
 }
 
 export function getBuyerEmailFromCookie(req) {
   const token = req.cookies?.[BUYER_COOKIE];
   if (!token) return null;
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
+    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     return payload?.type === 'buyer' && typeof payload?.sub === 'string' ? payload.sub : null;
   } catch {
     return null;
@@ -50,7 +63,7 @@ export function createRestoreToken(email) {
 
 export function verifyRestoreToken(token) {
   try {
-    const payload = jwt.verify(token, env.jwtSecret);
+    const payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
     if (payload?.type === 'restore' && typeof payload?.sub === 'string') return payload.sub;
   } catch {
     // fall through
@@ -58,20 +71,32 @@ export function verifyRestoreToken(token) {
   throw new HttpError(400, 'This restore link is invalid or expired. Please request a new one.');
 }
 
-/** Loads req.user (with influencer profile) or responds 401. */
-export async function requireAuth(req, _res, next) {
+/**
+ * Returns the logged-in user (with influencer profile) for a request, or null.
+ * Only accepts session tokens (not buyer/restore tokens), and only while the password is unchanged.
+ * The role always comes from the database, never from the token.
+ */
+export async function getSessionUser(req) {
   const token = req.cookies?.[AUTH_COOKIE];
-  if (!token) throw new HttpError(401, 'Please log in');
+  if (!token) return null;
   let payload;
   try {
-    payload = jwt.verify(token, env.jwtSecret);
+    payload = jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] });
   } catch {
-    throw new HttpError(401, 'Session expired, please log in again');
+    return null;
   }
+  if (payload?.type !== 'session' || typeof payload.sub !== 'string') return null;
   const user = await prisma.user.findUnique({
     where: { id: payload.sub },
     include: { influencer: true },
   });
+  if (!user || payload.pv !== passwordVersion(user)) return null;
+  return user;
+}
+
+/** Loads req.user (with influencer profile) or responds 401. */
+export async function requireAuth(req, _res, next) {
+  const user = await getSessionUser(req);
   if (!user) throw new HttpError(401, 'Please log in');
   req.user = user;
   next();

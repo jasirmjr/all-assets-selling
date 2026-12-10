@@ -6,12 +6,15 @@ import { Input, Select, Textarea } from '../ui/Field';
 import { storeLink } from '../../lib/referral';
 import { ErrorBox } from '../ui/Card';
 
-const DEFAULT_PASSWORD = 'prekit@4368';
+// A fresh random password for each new influencer (no shared default that anyone could guess)
+const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const randomPassword = () =>
+  Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => ALPHABET[n % ALPHABET.length]).join('');
 
 const blank = {
   name: '',
   email: '',
-  password: DEFAULT_PASSWORD,
+  password: '',
   status: 'ACTIVE',
   commissionRate: 10,
   couponCode: '',
@@ -44,7 +47,7 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
             email: influencer.user.email,
             password: '',
           }
-        : blank,
+        : { ...blank, password: randomPassword() },
     );
   }, [open, influencer]);
 
@@ -101,10 +104,10 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
           label={influencer ? 'New password' : 'Password'}
           type="text"
           minLength={8}
-          placeholder={influencer ? '' : DEFAULT_PASSWORD}
+          placeholder=""
           value={form.password}
           onChange={set('password')}
-          hint={influencer ? 'Leave empty to keep current password' : `Defaults to ${DEFAULT_PASSWORD}. Share this with the influencer.`}
+          hint={influencer ? 'Leave empty to keep current password' : 'A random password is filled in. Copy it and share it privately with the influencer.'}
         />
         <Select label="Status" value={form.status} onChange={set('status')}>
           <option value="ACTIVE">Active</option>
