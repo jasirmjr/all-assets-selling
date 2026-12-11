@@ -72,7 +72,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-3 pb-12 pt-6 sm:px-6 sm:pt-8">
+      <section className="px-3 pb-12 pt-6 sm:px-5 sm:pt-8 lg:px-8">
         {/* Filter toolbar: categories + sort */}
         <div className="glass flex flex-col gap-2 rounded-2xl px-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
@@ -116,7 +116,7 @@ export default function Home() {
             <Spinner />
           </div>
         ) : products.length ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4 2xl:grid-cols-5">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} onBuy={() => buy(p)} onCoupon={() => buy(p, undefined, { openCoupon: true })} buying={buyingId === p.id} />
             ))}

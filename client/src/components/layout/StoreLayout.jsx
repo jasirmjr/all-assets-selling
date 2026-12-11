@@ -28,7 +28,7 @@ function StoreShell() {
   return (
     <div className={`flex min-h-screen flex-col ${isLanding ? 'theme-violet' : 'bg-canvas'}`}>
       <header className={`sticky top-0 z-30 border-b ${bar}`}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className={`mx-auto flex h-16 items-center justify-between px-4 sm:px-6 ${isLanding ? 'lg:px-8' : 'max-w-6xl'}`}>
           <Link to="/" className="flex items-center gap-2 font-semibold tracking-tight">
             EditProKit
           </Link>
@@ -50,7 +50,7 @@ function StoreShell() {
       </main>
 
       <footer className={`border-t ${bar}`}>
-        <div className={`mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm sm:flex-row sm:justify-between sm:px-6 ${isLanding ? 'text-violet-200/60' : 'text-brand-300'}`}>
+        <div className={`mx-auto flex flex-col gap-2 px-4 py-8 text-sm sm:flex-row sm:justify-between sm:px-6 ${isLanding ? 'text-violet-200/60 lg:px-8' : 'max-w-6xl text-brand-300'}`}>
           <p>© {new Date().getFullYear()} EditProKit. Instant digital delivery.</p>
           <p>
             Bought before on another device?{' '}
