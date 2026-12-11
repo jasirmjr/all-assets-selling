@@ -75,3 +75,56 @@ export default function PackStrip({ products }) {
     </section>
   );
 }
+
+/**
+ * Phone-only version: small side-by-side tiles placed right under the Buy button,
+ * so the other packs are visible on the first screen without scrolling.
+ */
+export function PackStripCompact({ products, className = '' }) {
+  const { owned } = useOwned();
+  if (!products.length) return null;
+
+  return (
+    <section className={className} aria-label="More packs">
+      <div className="mb-1.5 flex items-center justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">More packs</p>
+        {products.length > 1 && (
+          <span className="flex items-center gap-0.5 text-[11px] text-zinc-400">
+            Swipe <ChevronRight size={12} />
+          </span>
+        )}
+      </div>
+      <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {products.map((p) => {
+          const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
+          return (
+            <Link
+              key={p.id}
+              to={`/p/${p.slug}`}
+              className="flex w-60 shrink-0 snap-start items-center gap-2.5 rounded-xl bg-white p-1.5 pr-3 ring-1 ring-zinc-200 active:bg-zinc-50"
+            >
+              <div className="w-20 shrink-0 overflow-hidden rounded-lg">
+                <Thumb product={p} />
+              </div>
+              <div className="min-w-0">
+                <p className="line-clamp-2 text-xs font-semibold leading-snug text-zinc-900">{p.title}</p>
+                <p className="mt-0.5 truncate text-[11px]">
+                  {owned[p.id] ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
+                      <CheckCircle2 size={11} /> Purchased
+                    </span>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-zinc-900">{formatINR(p.price)}</span>
+                      {offer > 0 && <span className="text-brand-700"> · {formatINR(offer)} with coupon</span>}
+                    </>
+                  )}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

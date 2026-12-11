@@ -4,7 +4,7 @@ import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 
 import { useFetch } from '../../hooks/useFetch';
 import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
-import PackStrip, { otherPacks } from '../../components/store/PackStrip';
+import PackStrip, { PackStripCompact, otherPacks } from '../../components/store/PackStrip';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { api } from '../../api/client';
@@ -61,13 +61,13 @@ function ProductView({ slug }) {
   const howToVideo = ownedItem?.howToVideo;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft size={15} /> All products
       </Link>
 
       {/* Selected pack: compact, side by side from tablet size up */}
-      <div className="mt-4 grid gap-5 md:grid-cols-2 md:gap-8">
+      <div className="mt-3 grid gap-4 md:mt-4 md:grid-cols-2 md:gap-8">
         <div>
           <VideoPreview src={p.previewVideo} title={p.title} className="rounded-2xl shadow-lg shadow-brand-900/10" />
         </div>
@@ -75,7 +75,7 @@ function ProductView({ slug }) {
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{categoryLabel(p.category)}</p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{p.title}</h1>
-          {p.shortDesc && <p className="mt-1.5 text-sm text-zinc-500">{p.shortDesc}</p>}
+          {p.shortDesc && <p className="mt-1.5 line-clamp-2 text-sm text-zinc-500 md:line-clamp-none">{p.shortDesc}</p>}
 
           <div className="mt-3 flex items-baseline gap-3">
             <span className={`text-2xl font-semibold ${coupon ? 'text-zinc-400 line-through decoration-2' : ''}`}>{formatINR(p.price)}</span>
@@ -134,6 +134,9 @@ function ProductView({ slug }) {
             </Button>
           )}
 
+          {/* Phones: other packs right under the Buy button, visible without scrolling */}
+          <PackStripCompact products={others} className="mt-4 md:hidden" />
+
           {!ownedToken && !coupon &&
             (showCoupon ? (
               <form onSubmit={applyCoupon} className="mt-3">
@@ -172,8 +175,10 @@ function ProductView({ slug }) {
         </div>
       </div>
 
-      {/* Other packs right under the selected one */}
-      <PackStrip products={others} />
+      {/* Tablets and up: other packs right under the selected one */}
+      <div className="hidden md:block">
+        <PackStrip products={others} />
+      </div>
 
       {p.description && (
         <div className="mt-8 max-w-3xl border-t border-zinc-100 pt-6">
