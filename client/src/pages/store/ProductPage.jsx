@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, ShoppingCart, Zap } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
 import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
-import PackStrip, { PackStripCompact, otherPacks } from '../../components/store/PackStrip';
+import PackStrip, { otherPacks } from '../../components/store/PackStrip';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { api } from '../../api/client';
@@ -74,12 +74,22 @@ function ProductView({ slug }) {
 
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{categoryLabel(p.category)}</p>
-          <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{p.title}</h1>
-          {p.shortDesc && <p className="mt-1.5 line-clamp-2 text-sm text-zinc-500 md:line-clamp-none">{p.shortDesc}</p>}
+          <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight">{p.title}</h1>
+          {p.shortDesc && <p className="mt-2 text-[15px] leading-relaxed text-zinc-500">{p.shortDesc}</p>}
 
-          <div className="mt-3 flex items-baseline gap-3">
-            <span className={`text-2xl font-semibold ${coupon ? 'text-zinc-400 line-through decoration-2' : ''}`}>{formatINR(p.price)}</span>
-            {coupon && <span className="text-2xl font-semibold text-brand-700">{formatINR(coupon.amount)}</span>}
+          {/* Price and Buy now on one row */}
+          <div className="mt-4 flex items-center gap-4">
+            <div className="flex shrink-0 flex-col leading-none">
+              {coupon && <span className="mb-1 text-sm font-medium text-zinc-400 line-through decoration-2">{formatINR(p.price)}</span>}
+              <span className={`text-3xl font-bold tracking-tight ${coupon ? 'text-brand-700' : 'text-zinc-900'}`}>
+                {formatINR(coupon ? coupon.amount : p.price)}
+              </span>
+            </div>
+            {!ownedToken && (
+              <Button size="lg" className="min-w-0 flex-1 shadow-lg shadow-brand-600/25" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
+                <ShoppingCart size={18} /> Buy now
+              </Button>
+            )}
           </div>
           {ownedToken && (
             <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
@@ -145,20 +155,11 @@ function ProductView({ slug }) {
             </div>
           )}
 
-          {!ownedToken && (
-            <Button size="lg" className="mt-3 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
-              Buy now{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
-            </Button>
-          )}
-
           {!ownedToken && !coupon && !showCoupon && !offer && (
             <button onClick={() => setShowCoupon(true)} className="mt-2 block w-full text-center text-xs text-zinc-500 underline">
               Have a coupon code?
             </button>
           )}
-
-          {/* Phones: other packs right under the Buy button, visible without scrolling */}
-          <PackStripCompact products={others} className="mt-4 md:hidden" />
 
           {!ownedToken && (
             <p className="mt-3 text-center text-xs text-zinc-500">
@@ -177,18 +178,27 @@ function ProductView({ slug }) {
         </div>
       </div>
 
-      {/* Tablets and up: other packs right under the selected one */}
-      <div className="hidden md:block">
-        <PackStrip products={others} />
-      </div>
-
-      {p.description && (
-        <div className="mt-8 max-w-3xl border-t border-zinc-100 pt-6">
-          <h2 className="text-lg font-semibold">What's inside</h2>
-          <p className="mt-3 whitespace-pre-line leading-relaxed text-zinc-600">{p.description}</p>
-        </div>
-      )}
+      {/* Description first, then the other packs */}
+      {p.description && <Description text={p.description} />}
+      <PackStrip products={others} />
       {buyDialog}
     </div>
+  );
+}
+
+/** "What's inside": shortened on phones with a Read more toggle, so the other packs stay close. */
+function Description({ text }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 220;
+  return (
+    <section className="mt-6 border-t border-zinc-200/70 pt-5 md:mt-8 md:pt-6">
+      <h2 className="text-lg font-semibold">What's inside</h2>
+      <p className={`mt-2 max-w-3xl whitespace-pre-line leading-relaxed text-zinc-600 ${open ? '' : 'line-clamp-4 md:line-clamp-none'}`}>{text}</p>
+      {long && (
+        <button onClick={() => setOpen((v) => !v)} className="mt-1 text-sm font-medium text-brand-700 underline underline-offset-2 md:hidden">
+          {open ? 'Show less' : 'Read more'}
+        </button>
+      )}
+    </section>
   );
 }
