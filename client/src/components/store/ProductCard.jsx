@@ -78,7 +78,7 @@ export default function ProductCard({ product, onBuy, onCoupon, buying }) {
               type="button"
               onClick={onBuy}
               disabled={buying}
-              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 text-sm font-semibold text-white shadow-lg shadow-violet-600/30 ring-1 ring-inset ring-white/15 transition hover:from-violet-500 hover:to-fuchsia-500 hover:shadow-violet-500/50 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:h-11"
+              className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white shadow-lg shadow-violet-600/30 transition hover:bg-brand-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-70 sm:h-11"
             >
               {buying ? (
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" />
