@@ -1,0 +1,70 @@
+import { Link } from 'react-router';
+import { CheckCircle2, ChevronRight, Film } from 'lucide-react';
+import { formatINR } from '../../lib/format';
+import { embedUrl, thumbnailUrl } from '../../lib/video';
+import { useOwned } from '../../context/OwnedContext';
+
+/** Still preview: image for YouTube/Drive, first frame for uploaded videos, icon otherwise. */
+function Thumb({ product }) {
+  const img = product.thumbnail || thumbnailUrl(product.previewVideo);
+  const src = product.previewVideo;
+  const box = 'aspect-video w-full overflow-hidden bg-brand-900';
+  if (img) return <img src={img} alt="" loading="lazy" className={`${box} object-cover`} />;
+  if (src && !embedUrl(src)) {
+    return <video src={`${src}#t=0.5`} muted playsInline preload="metadata" className={`${box} object-cover`} />;
+  }
+  return (
+    <div className={`${box} grid place-items-center text-brand-300`}>
+      <Film size={20} strokeWidth={1.5} />
+    </div>
+  );
+}
+
+/**
+ * Compact, sideways-scrolling row of the store's other packs at the top of a product page,
+ * so they're on screen as soon as someone lands there (e.g. from an influencer's link).
+ */
+export default function PackStrip({ products }) {
+  const { owned } = useOwned();
+  if (!products.length) return null;
+
+  return (
+    <section className="mt-4" aria-label="More packs">
+      <div className="mb-2 flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">More packs</p>
+        <span className="flex items-center gap-0.5 text-xs text-zinc-400">
+          Swipe <ChevronRight size={13} />
+        </span>
+      </div>
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:-mx-6 sm:px-6">
+        {products.map((p) => {
+          const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
+          return (
+            <Link
+              key={p.id}
+              to={`/p/${p.slug}`}
+              className="group w-36 shrink-0 snap-start overflow-hidden rounded-xl bg-white ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300 sm:w-44"
+            >
+              <Thumb product={p} />
+              <div className="p-2.5">
+                <p className="line-clamp-2 text-xs font-semibold leading-snug text-zinc-900 group-hover:text-brand-700 sm:text-[13px]">{p.title}</p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs">
+                  {owned[p.id] ? (
+                    <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
+                      <CheckCircle2 size={12} /> Purchased
+                    </span>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-zinc-900">{formatINR(p.price)}</span>
+                      {offer > 0 && <span className="text-brand-700">{formatINR(offer)} with coupon</span>}
+                    </>
+                  )}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

@@ -28,3 +28,13 @@ export function embedUrl(url, { autoplay = false, background = false } = {}) {
 
   return null;
 }
+
+/** A still image for a preview link (YouTube / Google Drive), or null when there isn't one. */
+export function thumbnailUrl(url) {
+  if (!url) return null;
+  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+  if (yt) return `https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`;
+  const drive = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/);
+  if (drive) return `https://drive.google.com/thumbnail?id=${drive[1]}&sz=w480`;
+  return null;
+}

@@ -4,7 +4,8 @@ import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 
 import { useFetch } from '../../hooks/useFetch';
 import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
-import MorePacks from '../../components/store/MorePacks';
+import MorePacks, { otherPacks } from '../../components/store/MorePacks';
+import PackStrip from '../../components/store/PackStrip';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { api } from '../../api/client';
@@ -19,6 +20,7 @@ export default function ProductPage() {
 
 function ProductView({ slug }) {
   const { data, loading, error } = useFetch(`/products/${slug}`);
+  const { data: store } = useFetch('/products');
   const { owned } = useOwned();
   useEffect(() => window.scrollTo(0, 0), []);
   const { buy, buyingId, buyDialog } = useBuyNow();
@@ -52,6 +54,7 @@ function ProductView({ slug }) {
 
   const p = data.product;
   const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
+  const others = otherPacks(store?.products, p);
   const ownedItem = owned[p.id];
   const ownedToken = ownedItem?.token;
   const howToVideo = ownedItem?.howToVideo;
@@ -63,7 +66,9 @@ function ProductView({ slug }) {
         <ArrowLeft size={15} /> All products
       </Link>
 
-      <div className="mt-6 grid gap-10 lg:grid-cols-5">
+      <PackStrip products={others} />
+
+      <div className="mt-5 grid gap-10 lg:grid-cols-5">
         <div className="lg:col-span-3">
           <VideoPreview src={p.previewVideo} title={p.title} className="rounded-2xl shadow-lg shadow-brand-900/10" />
         </div>
@@ -175,7 +180,7 @@ function ProductView({ slug }) {
         </div>
       )}
     </div>
-    <MorePacks product={p} buy={buy} buyingId={buyingId} />
+    <MorePacks products={others} buy={buy} buyingId={buyingId} />
     {buyDialog}
     </>
   );

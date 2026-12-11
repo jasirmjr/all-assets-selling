@@ -1,21 +1,19 @@
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
-import { useFetch } from '../../hooks/useFetch';
 import ProductCard from './ProductCard';
 
-/**
- * "More packs" band under a product page, so a visitor who lands on one pack
- * (e.g. from an influencer's link) sees the rest of the store.
- * Same-category packs come first, then everything else in the store's featured order.
- */
-export default function MorePacks({ product, buy, buyingId }) {
-  const { data } = useFetch('/products');
-  const others = (data?.products || []).filter((p) => p.id !== product.id);
-  if (!others.length) return null;
+/** The store's other packs: same category first, then the rest in featured order. */
+export function otherPacks(all, product) {
+  const others = (all || []).filter((p) => p.id !== product.id);
+  return [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category)];
+}
 
-  const sameCategory = others.filter((p) => p.category === product.category);
-  const rest = others.filter((p) => p.category !== product.category);
-  const list = [...sameCategory, ...rest];
+/**
+ * Full "More packs" grid under a product page, so a visitor who lands on one pack
+ * (e.g. from an influencer's link) sees the rest of the store with full details.
+ */
+export default function MorePacks({ products: list, buy, buyingId }) {
+  if (!list.length) return null;
 
   return (
     // Dark violet band so the homepage cards look as they do in the store
