@@ -125,9 +125,17 @@ Data lives in **Neon Postgres** and uploaded preview videos in **Vercel Blob**, 
    | `SMTP_*`, `MAIL_FROM`, `STORE_NAME`, `SUPPORT_EMAIL` | as in `server/.env` |
    | `ALLOW_TEST_PAYMENTS=true` | *only* for a trial without Razorpay keys; remove before going live |
 
-5. **Uploads:** Project → Storage → Create → Blob, and connect it to the project. This adds
-   `BLOB_READ_WRITE_TOKEN`; the Upload button then sends videos straight to Blob (up to 200 MB).
-6. Redeploy. Check `https://your-site/api/health`: it should say `"uploads":"blob"`.
+5. **Uploads (Cloudflare R2, recommended):** no charge when buyers watch the videos.
+   - Cloudflare → R2 → Create bucket (e.g. `editprokit-media`).
+   - Bucket → Settings → Public access: connect a custom domain (e.g. `media.editprokit.com`)
+     or enable the `r2.dev` address. This is `R2_PUBLIC_URL`.
+   - Bucket → Settings → CORS policy, so the admin's browser can upload:
+     `[{"AllowedOrigins":["https://www.editprokit.com"],"AllowedMethods":["PUT","GET"],"AllowedHeaders":["*"],"MaxAgeSeconds":3600}]`
+   - R2 → Manage API tokens → Create token with *Object Read & Write* on that bucket.
+   - In Vercel add `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL`.
+   The Upload button then sends files straight to R2 (up to 200 MB; keep previews small, 2–5 MB).
+   *Alternative:* Vercel Blob (Project → Storage → Blob adds `BLOB_READ_WRITE_TOKEN`); R2 wins when both are set.
+6. Redeploy. Check `https://your-site/api/health`: it should say `"uploads":"r2"` (or `"blob"`).
 7. Razorpay webhook URL: `https://your-site/api/webhooks/razorpay`.
 
 **Other hosts (VPS, Render):** `npm run build`, then `npm start`. The Express server serves `client/dist`

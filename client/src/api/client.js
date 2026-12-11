@@ -30,9 +30,19 @@ export const api = {
   put: (path, body) => request('PUT', path, body ?? {}),
   del: (path) => request('DELETE', path),
   upload: async (file) => {
-    // Live site on Vercel: the file goes straight from the browser to Vercel Blob
-    // (Vercel functions can't receive large files). Locally it goes to the server's uploads folder.
+    // Live site: the file goes straight from the browser to Cloudflare R2 (or Vercel Blob), since
+    // Vercel functions can't receive large files. Locally it goes to the server's uploads folder.
     const { uploads } = await request('GET', '/health');
+    if (uploads === 'r2') {
+      const { uploadUrl, contentType, url } = await request('POST', '/admin/upload/r2', {
+        filename: file.name,
+        contentType: file.type,
+        size: file.size,
+      });
+      const res = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': contentType }, body: file });
+      if (!res.ok) throw new Error(`Upload to storage failed (${res.status}). Check the R2 bucket's CORS settings.`);
+      return { url };
+    }
     if (uploads === 'blob') {
       const { upload } = await import('@vercel/blob/client');
       const blob = await upload(`previews/${file.name}`, file, { access: 'public', handleUploadUrl: '/api/uploads/blob' });

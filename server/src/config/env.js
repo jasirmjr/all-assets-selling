@@ -42,7 +42,16 @@ export const env = {
   },
   // Vercel Blob: set automatically when a Blob store is connected to the Vercel project
   blobUploads: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+  // Cloudflare R2 (preferred when set): S3 API keys plus the bucket's public address
+  r2: {
+    accountId: process.env.R2_ACCOUNT_ID || '',
+    accessKeyId: process.env.R2_ACCESS_KEY_ID || '',
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY || '',
+    bucket: process.env.R2_BUCKET || '',
+    publicUrl: (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, ''),
+  },
 };
+env.r2Uploads = Object.values(env.r2).every(Boolean);
 
 // Without SMTP settings, emails are printed to the server console instead of sent.
 env.emailTestMode = !env.smtp.host;
