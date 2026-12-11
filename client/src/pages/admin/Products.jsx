@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
-import { CATEGORIES, formatINR, toPaise, toRupees } from '../../lib/format';
+import { categoryLabel, formatINR, toPaise, toRupees } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
 import Card, { ErrorBox, PageHeader, Spinner } from '../../components/ui/Card';
 import Table from '../../components/ui/Table';
@@ -94,7 +94,7 @@ export default function Products() {
                     </div>
                     <div>
                       <p className="font-medium">{p.title}</p>
-                      <p className="text-xs text-zinc-500">{CATEGORIES[p.category]}</p>
+                      <p className="text-xs text-zinc-500">{categoryLabel(p.category)}</p>
                     </div>
                   </div>
                 ),

@@ -34,7 +34,8 @@ const productSchema = z.object({
     .trim()
     .toLowerCase()
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use lowercase letters, numbers and dashes'),
-  category: z.enum(CATEGORIES),
+  // A built-in key, or any custom category name the admin types in
+  category: z.string().trim().min(1, 'category is required').max(60),
   shortDesc: optionalText,
   description: optionalText,
   price: z.number().int().min(100, 'minimum price is ₹1'), // paise
@@ -67,6 +68,13 @@ router.get('/', async (req, res) => {
       revenue: salesMap.get(p.id)?._sum.amount || 0,
     })),
   });
+});
+
+/** Every category in use (built-in and custom), for the product form's picker. */
+router.get('/categories', async (_req, res) => {
+  const rows = await prisma.product.findMany({ distinct: ['category'], select: { category: true } });
+  const used = rows.map((r) => r.category);
+  res.json({ categories: [...new Set([...CATEGORIES, ...used])] });
 });
 
 function checkOfferPrice(price, couponPrice) {

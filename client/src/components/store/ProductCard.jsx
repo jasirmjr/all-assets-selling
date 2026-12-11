@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { CheckCircle2, PlayCircle } from 'lucide-react';
-import { CATEGORIES, formatINR } from '../../lib/format';
+import { categoryLabel, formatINR } from '../../lib/format';
 import Button from '../ui/Button';
 import VideoPreview from './VideoPreview';
 import { useOwned } from '../../context/OwnedContext';
@@ -23,7 +23,7 @@ export default function ProductCard({ product, onBuy, buying }) {
       </div>
       <div className="flex min-w-0 flex-1 flex-col border-t border-violet-300/15 p-3 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-1.5">
-          <p className="truncate text-[10px] font-medium uppercase tracking-wide text-violet-300/80 sm:text-xs">{CATEGORIES[product.category]}</p>
+          <p className="truncate text-[10px] font-medium uppercase tracking-wide text-violet-300/80 sm:text-xs">{categoryLabel(product.category)}</p>
           {ownedToken && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 sm:px-2.5 sm:text-[11px] ring-1 ring-inset ring-emerald-400/30">
               <CheckCircle2 size={12} /> Purchased

@@ -65,7 +65,7 @@ model Product {
   id             String   @id @default(cuid())
   title          String
   slug           String   @unique
-  category       String // CLAUDE_SKILL | PREMIERE_PACK | AFTER_EFFECTS_PACK | LIGHTROOM_LUT | OTHER
+  category       String // built-in key (CLAUDE_SKILL, PREMIERE_PACK, ...) or a custom name added by the admin
   shortDesc      String?
   description    String?
   price          Int // paise

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
-import { CATEGORIES, formatINR, slugify, toPaise, toRupees } from '../../lib/format';
+import { CATEGORIES, categoryLabel, formatINR, slugify, toPaise, toRupees } from '../../lib/format';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { Input, Select, Textarea } from '../ui/Field';
 import { ErrorBox } from '../ui/Card';
 import UploadInput from './UploadInput';
+
+const NEW_CATEGORY = '__new__';
 
 const blank = {
   title: '',
@@ -36,10 +38,17 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [categories, setCategories] = useState(Object.keys(CATEGORIES));
+  const [newCategory, setNewCategory] = useState(''); // used when "Add new category" is picked
 
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setNewCategory('');
+    api
+      .get('/admin/products/categories')
+      .then((d) => setCategories(d.categories))
+      .catch(() => {});
     setSlugTouched(Boolean(product));
     setForm(
       product
@@ -65,12 +74,19 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
   const submit = async (e) => {
     e.preventDefault();
     if (offerInvalid) return setError(new Error('The offer price must be lower than the actual price'));
+    let category = form.category;
+    if (category === NEW_CATEGORY) {
+      const name = newCategory.trim().replace(/\s+/g, ' ');
+      if (!name) return setError(new Error('Type a name for the new category'));
+      // Reuse an existing category if the name matches one (case-insensitive), so there are no near-duplicates
+      category = categories.find((c) => categoryLabel(c).toLowerCase() === name.toLowerCase()) || name;
+    }
     setSaving(true);
     setError(null);
     const body = {
       title: form.title,
       slug: form.slug,
-      category: form.category,
+      category,
       shortDesc: form.shortDesc,
       description: form.description,
       previewVideo: form.previewVideo,
@@ -111,9 +127,12 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
         <Section step="1" title="Product" />
         <Input className="sm:col-span-2" label="Title" required value={form.title} onChange={set('title')} />
         <Select label="Category" value={form.category} onChange={set('category')}>
-          {Object.entries(CATEGORIES).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
+          {[...new Set([...categories, form.category])]
+            .filter((c) => c && c !== NEW_CATEGORY)
+            .map((c) => (
+              <option key={c} value={c}>{categoryLabel(c)}</option>
+            ))}
+          <option value={NEW_CATEGORY}>+ Add new category…</option>
         </Select>
         <Input
           label="URL slug"
@@ -125,6 +144,19 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
           }}
           hint={`/p/${form.slug || 'your-product'}`}
         />
+        {form.category === NEW_CATEGORY && (
+          <Input
+            className="sm:col-span-2"
+            label="New category name"
+            required
+            autoFocus
+            maxLength={60}
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+            placeholder="e.g. Photoshop Actions"
+            hint="Shown in the store as a filter tab once an active product uses it."
+          />
+        )}
 
         <Section step="2" title="Pricing" />
         <Input label="Actual price" prefix="₹" type="number" min="1" step="0.01" required value={form.price} onChange={set('price')} hint="What buyers pay without a coupon" />

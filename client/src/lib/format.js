@@ -24,6 +24,9 @@ export const CATEGORIES = {
   OTHER: 'Other',
 };
 
+// Built-in categories are stored as keys (CLAUDE_SKILL); ones the admin adds are stored as their own name.
+export const categoryLabel = (c) => CATEGORIES[c] || c || '';
+
 export const slugify = (s) =>
   s
     .toLowerCase()

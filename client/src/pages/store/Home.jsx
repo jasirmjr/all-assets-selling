@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Clapperboard, Film, Palette, Bot, LayoutGrid, Package } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
-import { CATEGORIES } from '../../lib/format';
+import { CATEGORIES, categoryLabel } from '../../lib/format';
 import ProductCard from '../../components/store/ProductCard';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { EmptyState, ErrorBox, Spinner } from '../../components/ui/Card';
@@ -46,7 +46,15 @@ export default function Home() {
   }, [all, category, sort]);
 
   // Only show categories that have products (plus "All")
-  const tabs = [['', 'All'], ...Object.entries(CATEGORIES).filter(([k]) => counts[k])];
+  // Built-in categories first, then any the admin added (stored by name), A to Z
+  const custom = Object.keys(counts)
+    .filter((k) => k && !CATEGORIES[k])
+    .sort((a, b) => a.localeCompare(b));
+  const tabs = [
+    ['', 'All'],
+    ...Object.entries(CATEGORIES).filter(([k]) => counts[k]),
+    ...custom.map((k) => [k, categoryLabel(k)]),
+  ];
 
   return (
     <>

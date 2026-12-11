@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
-import { CATEGORIES, formatINR } from '../../lib/format';
+import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
@@ -61,7 +61,7 @@ export default function ProductPage() {
         </div>
 
         <div className="lg:col-span-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{CATEGORIES[p.category]}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{categoryLabel(p.category)}</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">{p.title}</h1>
           {p.shortDesc && <p className="mt-3 text-zinc-500">{p.shortDesc}</p>}
 
