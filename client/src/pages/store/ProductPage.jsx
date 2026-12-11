@@ -4,8 +4,7 @@ import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 
 import { useFetch } from '../../hooks/useFetch';
 import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
-import MorePacks, { otherPacks } from '../../components/store/MorePacks';
-import PackStrip from '../../components/store/PackStrip';
+import PackStrip, { otherPacks } from '../../components/store/PackStrip';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { api } from '../../api/client';
@@ -22,7 +21,9 @@ function ProductView({ slug }) {
   const { data, loading, error } = useFetch(`/products/${slug}`);
   const { data: store } = useFetch('/products');
   const { owned } = useOwned();
-  useEffect(() => window.scrollTo(0, 0), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const { buy, buyingId, buyDialog } = useBuyNow();
   // Optional coupon — never required to buy
   const [showCoupon, setShowCoupon] = useState(false);
@@ -60,30 +61,28 @@ function ProductView({ slug }) {
   const howToVideo = ownedItem?.howToVideo;
 
   return (
-    <>
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft size={15} /> All products
       </Link>
 
-      <PackStrip products={others} />
-
-      <div className="mt-5 grid gap-10 lg:grid-cols-5">
-        <div className="lg:col-span-3">
+      {/* Selected pack: compact, side by side from tablet size up */}
+      <div className="mt-4 grid gap-5 md:grid-cols-2 md:gap-8">
+        <div>
           <VideoPreview src={p.previewVideo} title={p.title} className="rounded-2xl shadow-lg shadow-brand-900/10" />
         </div>
 
-        <div className="lg:col-span-2">
+        <div>
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{categoryLabel(p.category)}</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{p.title}</h1>
-          {p.shortDesc && <p className="mt-3 text-zinc-500">{p.shortDesc}</p>}
+          <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{p.title}</h1>
+          {p.shortDesc && <p className="mt-1.5 text-sm text-zinc-500">{p.shortDesc}</p>}
 
-          <div className="mt-6 flex items-baseline gap-3">
-            <span className={`text-3xl font-semibold ${coupon ? 'text-zinc-400 line-through decoration-2' : ''}`}>{formatINR(p.price)}</span>
-            {coupon && <span className="text-3xl font-semibold text-brand-700">{formatINR(coupon.amount)}</span>}
+          <div className="mt-3 flex items-baseline gap-3">
+            <span className={`text-2xl font-semibold ${coupon ? 'text-zinc-400 line-through decoration-2' : ''}`}>{formatINR(p.price)}</span>
+            {coupon && <span className="text-2xl font-semibold text-brand-700">{formatINR(coupon.amount)}</span>}
           </div>
           {ownedToken && (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
               <p className="font-medium">You already own this pack.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
@@ -121,7 +120,7 @@ function ProductView({ slug }) {
           )}
 
           {coupon && (
-            <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
               <span>
                 <b>{coupon.code}</b> applied — you pay <b>{formatINR(coupon.amount)}</b>
               </span>
@@ -130,7 +129,7 @@ function ProductView({ slug }) {
           )}
 
           {!ownedToken && (
-            <Button size="lg" className="mt-6 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
+            <Button className="mt-3 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
               Buy now{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
             </Button>
           )}
@@ -165,23 +164,24 @@ function ProductView({ slug }) {
             </p>
           )}
 
-          <ul className="mt-8 space-y-3 text-sm text-zinc-600">
-            <li className="flex items-center gap-3"><Zap size={16} className="text-zinc-400" /> Instant download after payment</li>
-            <li className="flex items-center gap-3"><ShieldCheck size={16} className="text-zinc-400" /> Secure checkout by Razorpay (UPI, cards, netbanking)</li>
-            <li className="flex items-center gap-3"><Download size={16} className="text-zinc-400" /> Lifetime access to your download link</li>
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-zinc-500">
+            <li className="flex items-center gap-1.5"><Zap size={13} className="text-zinc-400" /> Instant download</li>
+            <li className="flex items-center gap-1.5"><ShieldCheck size={13} className="text-zinc-400" /> Secure checkout (UPI, cards)</li>
+            <li className="flex items-center gap-1.5"><Download size={13} className="text-zinc-400" /> Lifetime access</li>
           </ul>
         </div>
       </div>
 
+      {/* Other packs right under the selected one */}
+      <PackStrip products={others} />
+
       {p.description && (
-        <div className="mt-12 max-w-3xl border-t border-zinc-100 pt-8">
+        <div className="mt-8 max-w-3xl border-t border-zinc-100 pt-6">
           <h2 className="text-lg font-semibold">What's inside</h2>
           <p className="mt-3 whitespace-pre-line leading-relaxed text-zinc-600">{p.description}</p>
         </div>
       )}
+      {buyDialog}
     </div>
-    <MorePacks products={others} buy={buy} buyingId={buyingId} />
-    {buyDialog}
-    </>
   );
 }

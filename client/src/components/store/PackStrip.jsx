@@ -4,14 +4,21 @@ import { formatINR } from '../../lib/format';
 import { embedUrl, thumbnailUrl } from '../../lib/video';
 import { useOwned } from '../../context/OwnedContext';
 
-/** Still preview: image for YouTube/Drive, first frame for uploaded videos, icon otherwise. */
+/** The store's other packs: same category first, then the rest in featured order. */
+export function otherPacks(all, product) {
+  const others = (all || []).filter((p) => p.id !== product.id);
+  return [...others.filter((p) => p.category === product.category), ...others.filter((p) => p.category !== product.category)];
+}
+
+/** Small preview: image for YouTube/Drive, the muted video for uploads, icon otherwise. */
 function Thumb({ product }) {
   const img = product.thumbnail || thumbnailUrl(product.previewVideo);
   const src = product.previewVideo;
   const box = 'aspect-video w-full overflow-hidden bg-brand-900';
   if (img) return <img src={img} alt="" loading="lazy" className={`${box} object-cover`} />;
+  // Uploaded video: play it muted like the homepage cards (a paused first frame shows blank on many phones)
   if (src && !embedUrl(src)) {
-    return <video src={`${src}#t=0.5`} muted playsInline preload="metadata" className={`${box} object-cover`} />;
+    return <video src={src} autoPlay muted loop playsInline preload="metadata" className={`${box} object-cover`} />;
   }
   return (
     <div className={`${box} grid place-items-center text-brand-300`}>
@@ -21,15 +28,15 @@ function Thumb({ product }) {
 }
 
 /**
- * Compact, sideways-scrolling row of the store's other packs at the top of a product page,
- * so they're on screen as soon as someone lands there (e.g. from an influencer's link).
+ * Compact, sideways-scrolling row of the store's other packs right under the selected pack,
+ * so they're close by when someone lands on a product page (e.g. from an influencer's link).
  */
 export default function PackStrip({ products }) {
   const { owned } = useOwned();
   if (!products.length) return null;
 
   return (
-    <section className="mt-4" aria-label="More packs">
+    <section className="mt-6 border-t border-zinc-100 pt-5" aria-label="More packs">
       <div className="mb-2 flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">More packs</p>
         <span className="flex items-center gap-0.5 text-xs text-zinc-400">
