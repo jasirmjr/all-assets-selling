@@ -38,7 +38,7 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
   const [slugTouched, setSlugTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const [categories, setCategories] = useState(Object.keys(CATEGORIES));
+  const [categories, setCategories] = useState([]); // values in use, from the server
   const [newCategory, setNewCategory] = useState(''); // used when "Add new category" is picked
 
   useEffect(() => {
@@ -47,8 +47,13 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
     setNewCategory('');
     api
       .get('/admin/products/categories')
-      .then((d) => setCategories(d.categories))
-      .catch(() => {});
+      .then((d) => {
+        const values = d.categories.map((c) => c.value);
+        setCategories(values);
+        // New product: start on the first category that still exists
+        if (!product) setForm((f) => (values.includes(f.category) ? f : { ...f, category: values[0] || NEW_CATEGORY }));
+      })
+      .catch(() => setCategories(Object.keys(CATEGORIES)));
     setSlugTouched(Boolean(product));
     setForm(
       product
@@ -76,10 +81,9 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
     if (offerInvalid) return setError(new Error('The offer price must be lower than the actual price'));
     let category = form.category;
     if (category === NEW_CATEGORY) {
-      const name = newCategory.trim().replace(/\s+/g, ' ');
-      if (!name) return setError(new Error('Type a name for the new category'));
-      // Reuse an existing category if the name matches one (case-insensitive), so there are no near-duplicates
-      category = categories.find((c) => categoryLabel(c).toLowerCase() === name.toLowerCase()) || name;
+      // The server reuses an existing category whose name matches (any case), so there are no near-duplicates
+      category = newCategory.trim();
+      if (!category) return setError(new Error('Type a name for the new category'));
     }
     setSaving(true);
     setError(null);

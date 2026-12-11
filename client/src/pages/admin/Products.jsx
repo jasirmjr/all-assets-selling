@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Tags, Trash2 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
 import { categoryLabel, formatINR, toPaise, toRupees } from '../../lib/format';
@@ -12,6 +12,7 @@ import Modal from '../../components/ui/Modal';
 import { Input } from '../../components/ui/Field';
 import { useToast } from '../../components/ui/Toast';
 import ProductFormModal from '../../components/admin/ProductFormModal';
+import CategoriesModal from '../../components/admin/CategoriesModal';
 
 const TABS = [
   ['', 'All'],
@@ -27,6 +28,7 @@ export default function Products() {
   const [editing, setEditing] = useState(undefined); // undefined = closed, null = new
   const [pricing, setPricing] = useState(null);
   const [newPrice, setNewPrice] = useState('');
+  const [managingCategories, setManagingCategories] = useState(false);
 
   const update = async (p, body, msg) => {
     try {
@@ -58,6 +60,9 @@ export default function Products() {
   return (
     <>
       <PageHeader title="Products" description="Add, edit, archive or delete your skills, packs and LUTs.">
+        <Button variant="secondary" onClick={() => setManagingCategories(true)}>
+          <Tags size={16} /> Categories
+        </Button>
         <Button onClick={() => setEditing(null)}>
           <Plus size={16} /> Add product
         </Button>
@@ -174,6 +179,8 @@ export default function Products() {
           reload();
         }}
       />
+
+      <CategoriesModal open={managingCategories} onClose={() => setManagingCategories(false)} onChanged={reload} />
 
       <Modal
         open={Boolean(pricing)}

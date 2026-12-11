@@ -6,7 +6,15 @@ import { logActivity } from '../../services/activity.service.js';
 
 const router = Router();
 
-export const CATEGORIES = ['CLAUDE_SKILL', 'PREMIERE_PACK', 'AFTER_EFFECTS_PACK', 'LIGHTROOM_LUT', 'OTHER'];
+// Built-in categories (stored as keys); keep labels in sync with client/src/lib/format.js
+const CATEGORY_LABELS = {
+  CLAUDE_SKILL: 'Claude Skills',
+  PREMIERE_PACK: 'Premiere Pro Packs',
+  AFTER_EFFECTS_PACK: 'After Effects Packs',
+  LIGHTROOM_LUT: 'Lightroom LUTs',
+  OTHER: 'Other',
+};
+export const CATEGORIES = Object.keys(CATEGORY_LABELS);
 const rupees = (paise) => `₹${(paise / 100).toLocaleString('en-IN')}`;
 
 const optionalText = z
@@ -70,11 +78,69 @@ router.get('/', async (req, res) => {
   });
 });
 
-/** Every category in use (built-in and custom), for the product form's picker. */
+/**
+ * Categories are just the values products use: built-in keys (CLAUDE_SKILL) or custom names.
+ * A category exists while at least one product (any status) uses it.
+ */
+async function usedCategories() {
+  const rows = await prisma.product.groupBy({ by: ['category'], _count: true });
+  return rows.map((r) => ({ value: r.category, count: r._count }));
+}
+
+const labelOf = (c) => CATEGORY_LABELS[c] || c;
+
+/** Turns a typed name into the stored value, reusing a built-in or existing category whose name matches (any case). */
+function resolveCategory(name, used) {
+  const clean = String(name).trim().replace(/\s+/g, ' ');
+  const lower = clean.toLowerCase();
+  const known = [...CATEGORIES, ...used.map((u) => u.value)];
+  return known.find((c) => c.toLowerCase() === lower || labelOf(c).toLowerCase() === lower) || clean;
+}
+
+const categoryName = z.string().trim().min(1, 'category name is required').max(60);
+
+/** Categories in use with product counts: built-ins first, then custom A to Z. Built-ins are offered until any product exists. */
 router.get('/categories', async (_req, res) => {
-  const rows = await prisma.product.findMany({ distinct: ['category'], select: { category: true } });
-  const used = rows.map((r) => r.category);
-  res.json({ categories: [...new Set([...CATEGORIES, ...used])] });
+  const used = await usedCategories();
+  const list = used.length ? used : CATEGORIES.map((value) => ({ value, count: 0 }));
+  const rank = (c) => (CATEGORIES.includes(c.value) ? CATEGORIES.indexOf(c.value) : CATEGORIES.length);
+  list.sort((a, b) => rank(a) - rank(b) || labelOf(a.value).localeCompare(labelOf(b.value)));
+  res.json({ categories: list.map((c) => ({ ...c, label: labelOf(c.value), builtIn: CATEGORIES.includes(c.value) })) });
+});
+
+/** Rename a category for every product in it. Renaming to an existing category's name merges the two. */
+router.patch('/categories', async (req, res) => {
+  const { from, to } = parse(z.object({ from: z.string().min(1), to: categoryName }), req.body);
+  const used = await usedCategories();
+  if (!used.some((u) => u.value === from)) throw notFound('Category not found');
+  // Ignore `from` itself when matching, so "luts" → "LUTs" is a rename, not a no-op merge
+  const target = resolveCategory(to, used.filter((u) => u.value !== from));
+  const merged = used.some((u) => u.value === target && u.value !== from);
+  const { count } = await prisma.product.updateMany({ where: { category: from }, data: { category: target } });
+  await logActivity({
+    actorId: req.user.id,
+    entity: 'PRODUCT',
+    action: 'UPDATED',
+    message: `${merged ? 'Merged' : 'Renamed'} category "${labelOf(from)}" ${merged ? 'into' : 'to'} "${labelOf(target)}" (${count} product${count === 1 ? '' : 's'})`,
+  });
+  res.json({ ok: true, category: target, count });
+});
+
+/** Delete a category: its products move to another category (default "Other"). */
+router.delete('/categories', async (req, res) => {
+  const { name, moveTo } = parse(z.object({ name: z.string().min(1), moveTo: categoryName.default('OTHER') }), req.query);
+  const used = await usedCategories();
+  if (!used.some((u) => u.value === name)) throw notFound('Category not found');
+  const target = resolveCategory(moveTo, used.filter((u) => u.value !== name));
+  if (target === name) throw new HttpError(400, 'Pick a different category to move the products to');
+  const { count } = await prisma.product.updateMany({ where: { category: name }, data: { category: target } });
+  await logActivity({
+    actorId: req.user.id,
+    entity: 'PRODUCT',
+    action: 'DELETED',
+    message: `Deleted category "${labelOf(name)}" and moved ${count} product${count === 1 ? '' : 's'} to "${labelOf(target)}"`,
+  });
+  res.json({ ok: true, count, movedTo: target });
 });
 
 function checkOfferPrice(price, couponPrice) {
@@ -86,6 +152,7 @@ function checkOfferPrice(price, couponPrice) {
 router.post('/', async (req, res) => {
   const data = parse(productSchema, req.body);
   checkOfferPrice(data.price, data.couponPrice);
+  data.category = resolveCategory(data.category, await usedCategories());
   const product = await prisma.product.create({ data });
   await logActivity({
     actorId: req.user.id,
@@ -102,6 +169,7 @@ router.patch('/:id', async (req, res) => {
   const before = await prisma.product.findUnique({ where: { id: req.params.id } });
   if (!before) throw notFound('Product not found');
   checkOfferPrice(data.price ?? before.price, data.couponPrice !== undefined ? data.couponPrice : before.couponPrice);
+  if (data.category) data.category = resolveCategory(data.category, await usedCategories());
   const product = await prisma.product.update({ where: { id: before.id }, data });
 
   const changes = [];
