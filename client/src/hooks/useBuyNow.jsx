@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { CheckCircle2, Mail } from 'lucide-react';
+import { CheckCircle2, Mail, TicketPercent } from 'lucide-react';
 import { api } from '../api/client';
 import { formatINR } from '../lib/format';
 import { getReferral, getVisitorId } from '../lib/referral';
@@ -18,8 +18,11 @@ import { Input } from '../components/ui/Field';
  *  2. Ask for the email (auto-filled when known). If that email already owns the pack, the server emails the link, no payment.
  *  3. Otherwise open Razorpay (email pre-filled).
  *
+ * When the pack has a coupon offer and no coupon was passed in, the dialog also lets the buyer
+ * paste a coupon code, so it works from the landing page as well as the product page.
+ *
  *   const { buy, buyingId, buyDialog } = useBuyNow();
- *   buy(product, couponCode?)   and render {buyDialog}
+ *   buy(product, couponCode?, { openCoupon? })   and render {buyDialog}
  */
 export function useBuyNow() {
   const navigate = useNavigate();
@@ -29,6 +32,12 @@ export function useBuyNow() {
   const [pending, setPending] = useState(null); // { product, couponCode }
   const [email, setEmail] = useState('');
   const [ownedResp, setOwnedResp] = useState(null); // { email, emailTestMode } once the server says "already yours"
+  // Optional coupon typed inside the dialog
+  const [showCoupon, setShowCoupon] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null); // { code, amount } once checked
+  const [couponError, setCouponError] = useState('');
+  const [checking, setChecking] = useState(false);
 
   const close = useCallback(() => {
     setPending(null);
@@ -37,19 +46,40 @@ export function useBuyNow() {
   }, []);
 
   const buy = useCallback(
-    (product, couponCode) => {
+    (product, couponCode, { openCoupon = false } = {}) => {
       const token = ownedCtx?.owned?.[product.id]?.token || getOwnedToken(product.id);
       if (token) return navigate(`/order/${token}`);
       setEmail(ownedCtx?.buyerEmail || getBuyerEmail());
       setOwnedResp(null);
+      setShowCoupon(openCoupon);
+      setCouponInput('');
+      setCoupon(null);
+      setCouponError('');
       setPending({ product, couponCode });
     },
     [navigate, ownedCtx],
   );
 
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code || !pending) return;
+    setCouponError('');
+    setChecking(true);
+    try {
+      const r = await api.post('/coupon/check', { code, productId: pending.product.id });
+      if (r.valid) setCoupon(r);
+      else setCouponError(r.error || 'This coupon code is not valid');
+    } catch (err) {
+      setCouponError(err.message);
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const pay = async (e) => {
     e.preventDefault();
-    const { product, couponCode } = pending;
+    const { product } = pending;
+    const couponCode = pending.couponCode || coupon?.code;
     const buyerEmail = email.trim().toLowerCase();
     ownedCtx?.setBuyerEmail(buyerEmail);
     setBuyingId(product.id);
@@ -112,6 +142,59 @@ export function useBuyNow() {
     }
   };
 
+  // Coupon section: only when the pack has an offer and no coupon was applied before opening the dialog
+  const product = pending?.product;
+  const offer = product?.couponPrice && product.couponPrice < product.price ? product.couponPrice : 0;
+  const couponBox =
+    !product || pending.couponCode || !offer ? null : coupon ? (
+      <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <span>
+          <b>{coupon.code}</b> applied — you pay <b>{formatINR(coupon.amount)}</b>
+        </span>
+        <button type="button" onClick={() => setCoupon(null)} className="text-xs underline">Remove</button>
+      </div>
+    ) : showCoupon ? (
+      <div className="mt-4">
+        <span className="mb-1.5 block text-sm font-medium text-zinc-700">Coupon code</span>
+        <div className="flex gap-2">
+          <input
+            autoFocus
+            value={couponInput}
+            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+            onKeyDown={(e) => {
+              // Enter applies the coupon instead of submitting the email form
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                applyCoupon();
+              }
+            }}
+            placeholder="Paste your code"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-zinc-200 px-3 text-sm uppercase outline-none focus:border-brand-500"
+          />
+          <Button type="button" variant="secondary" loading={checking} disabled={!couponInput.trim()} onClick={applyCoupon}>
+            Apply
+          </Button>
+        </div>
+        {couponError && <p className="mt-1 text-xs text-red-600">{couponError}</p>}
+      </div>
+    ) : (
+      <button
+        type="button"
+        onClick={() => setShowCoupon(true)}
+        className="mt-4 flex w-full items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2.5 text-left text-sm text-brand-800 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
+      >
+        <span className="flex items-center gap-2">
+          <TicketPercent size={16} className="shrink-0" />
+          <span>
+            Have a creator's coupon? Pay only <b>{formatINR(offer)}</b>
+          </span>
+        </span>
+        <span className="rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-brand-100">
+          -{Math.round((1 - offer / product.price) * 100)}%
+        </span>
+      </button>
+    );
+
   const buyDialog = (
     <Modal open={Boolean(pending)} onClose={close} title={ownedResp ? 'You already own this pack' : 'Where should we send your download?'} size="sm">
       {ownedResp ? (
@@ -132,6 +215,7 @@ export function useBuyNow() {
           <p className="text-sm text-zinc-600">
             Your download link is sent to this email. Bought <b>{pending?.product.title}</b> before? Use the same email and you won't be charged again.
           </p>
+          {couponBox}
           <Input
             className="mt-4"
             label="Email"
@@ -143,7 +227,7 @@ export function useBuyNow() {
             placeholder="you@example.com"
           />
           <Button type="submit" className="mt-5 w-full" loading={buyingId === pending?.product.id}>
-            <Mail size={16} /> Continue to payment
+            <Mail size={16} /> Continue to payment{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
           </Button>
         </form>
       )}

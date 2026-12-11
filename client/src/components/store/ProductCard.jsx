@@ -6,7 +6,7 @@ import VideoPreview from './VideoPreview';
 import { useOwned } from '../../context/OwnedContext';
 
 /** Product card for the landing page (violet night theme: dark glass with violet accents). */
-export default function ProductCard({ product, onBuy, buying }) {
+export default function ProductCard({ product, onBuy, onCoupon, buying }) {
   // Offer price buyers get with any influencer's coupon
   const offer = product.couponPrice && product.couponPrice < product.price ? product.couponPrice : 0;
   const { owned } = useOwned();
@@ -38,9 +38,14 @@ export default function ProductCard({ product, onBuy, buying }) {
           <div className="min-w-0">
             <span className="text-base font-semibold text-white sm:text-lg">{formatINR(product.price)}</span>
             {!ownedToken && offer > 0 && (
-              <p className="text-[11px] leading-snug text-violet-100/60 sm:text-xs">
-                <b className="text-violet-300">{formatINR(offer)}</b> with a creator coupon
-              </p>
+              <button
+                type="button"
+                onClick={onCoupon}
+                className="block text-left text-[11px] leading-snug text-violet-100/60 hover:text-violet-100 sm:text-xs"
+              >
+                <b className="text-violet-300">{formatINR(offer)}</b> with a creator coupon{' '}
+                <span className="whitespace-nowrap font-medium text-violet-300 underline underline-offset-2">Apply code</span>
+              </button>
             )}
           </div>
           {ownedToken ? (

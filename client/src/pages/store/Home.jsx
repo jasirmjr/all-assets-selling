@@ -118,7 +118,7 @@ export default function Home() {
         ) : products.length ? (
           <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
             {products.map((p) => (
-              <ProductCard key={p.id} product={p} onBuy={() => buy(p)} buying={buyingId === p.id} />
+              <ProductCard key={p.id} product={p} onBuy={() => buy(p)} onCoupon={() => buy(p, undefined, { openCoupon: true })} buying={buyingId === p.id} />
             ))}
           </div>
         ) : (
