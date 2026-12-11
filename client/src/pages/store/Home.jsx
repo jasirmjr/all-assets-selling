@@ -116,7 +116,7 @@ export default function Home() {
             <Spinner />
           </div>
         ) : products.length ? (
-          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4 lg:gap-5">
             {products.map((p) => (
               <ProductCard key={p.id} product={p} onBuy={() => buy(p)} onCoupon={() => buy(p, undefined, { openCoupon: true })} buying={buyingId === p.id} />
             ))}
