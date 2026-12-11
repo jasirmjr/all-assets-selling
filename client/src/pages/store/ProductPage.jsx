@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft, Download, ExternalLink, PlayCircle, ShieldCheck, Zap } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
 import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from '../../components/store/VideoPreview';
+import MorePacks from '../../components/store/MorePacks';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { api } from '../../api/client';
@@ -12,7 +13,14 @@ import { EmptyState, Spinner } from '../../components/ui/Card';
 
 export default function ProductPage() {
   const { slug } = useParams();
+  // Fresh state (coupon, form) for every pack, e.g. when opened from "More packs"
+  return <ProductView key={slug} slug={slug} />;
+}
+
+function ProductView({ slug }) {
   const { data, loading, error } = useFetch(`/products/${slug}`);
+  const { owned } = useOwned();
+  useEffect(() => window.scrollTo(0, 0), []);
   const { buy, buyingId, buyDialog } = useBuyNow();
   // Optional coupon — never required to buy
   const [showCoupon, setShowCoupon] = useState(false);
@@ -44,12 +52,12 @@ export default function ProductPage() {
 
   const p = data.product;
   const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
-  const { owned } = useOwned();
   const ownedItem = owned[p.id];
   const ownedToken = ownedItem?.token;
   const howToVideo = ownedItem?.howToVideo;
 
   return (
+    <>
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft size={15} /> All products
@@ -166,7 +174,9 @@ export default function ProductPage() {
           <p className="mt-3 whitespace-pre-line leading-relaxed text-zinc-600">{p.description}</p>
         </div>
       )}
-      {buyDialog}
     </div>
+    <MorePacks product={p} buy={buy} buyingId={buyingId} />
+    {buyDialog}
+    </>
   );
 }
