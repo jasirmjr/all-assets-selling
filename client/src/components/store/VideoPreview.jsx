@@ -1,5 +1,6 @@
 import { Film } from 'lucide-react';
 import { embedUrl } from '../../lib/video';
+import LazyVideo from './LazyVideo';
 
 /**
  * Plays a product's preview video automatically (muted, looping).
@@ -28,16 +29,7 @@ export default function VideoPreview({ src, title, background = false, className
   if (src) {
     return (
       <div className={box}>
-        <video
-          src={src}
-          className="h-full w-full object-cover"
-          autoPlay
-          muted
-          loop
-          playsInline
-          controls={!background}
-          preload="auto"
-        />
+        <LazyVideo src={src} className="h-full w-full object-cover" controls={!background} />
       </div>
     );
   }

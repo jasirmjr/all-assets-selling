@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, Film } from 'lucide-react';
 import { formatINR } from '../../lib/format';
 import { embedUrl, thumbnailUrl } from '../../lib/video';
 import { useOwned } from '../../context/OwnedContext';
+import LazyVideo from './LazyVideo';
 
 /** The store's other packs: same category first, then the rest in featured order. */
 export function otherPacks(all, product) {
@@ -18,7 +19,7 @@ function Thumb({ product }) {
   if (img) return <img src={img} alt="" loading="lazy" className={`${box} object-cover`} />;
   // Uploaded video: play it muted like the homepage cards (a paused first frame shows blank on many phones)
   if (src && !embedUrl(src)) {
-    return <video src={src} autoPlay muted loop playsInline preload="metadata" className={`${box} object-cover`} />;
+    return <LazyVideo src={src} className={`${box} object-cover`} />;
   }
   return (
     <div className={`${box} grid place-items-center text-brand-300`}>
