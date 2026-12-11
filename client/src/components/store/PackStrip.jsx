@@ -36,21 +36,16 @@ export default function PackStrip({ products }) {
   if (!products.length) return null;
 
   return (
-    <section className="mt-6 border-t border-zinc-100 pt-5" aria-label="More packs">
-      <div className="mb-2 flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">More packs</p>
-        <span className="flex items-center gap-0.5 text-xs text-zinc-400">
-          Swipe <ChevronRight size={13} />
-        </span>
-      </div>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:-mx-6 sm:px-6">
+    <section className="mt-8 border-t border-zinc-200/70 pt-6" aria-label="More packs">
+      <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">More packs</h2>
+      <div className="grid grid-cols-3 gap-4 lg:grid-cols-5">
         {products.map((p) => {
           const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
           return (
             <Link
               key={p.id}
               to={`/p/${p.slug}`}
-              className="group w-36 shrink-0 snap-start overflow-hidden rounded-xl bg-white ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300 sm:w-44"
+              className="group min-w-0 overflow-hidden rounded-xl bg-white ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300"
             >
               <Thumb product={p} />
               <div className="p-2.5">

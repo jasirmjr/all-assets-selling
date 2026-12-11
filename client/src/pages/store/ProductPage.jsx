@@ -61,18 +61,18 @@ function ProductView({ slug }) {
   const howToVideo = ownedItem?.howToVideo;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 sm:py-6">
       <Link to="/" className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-900">
         <ArrowLeft size={15} /> All products
       </Link>
 
       {/* Selected pack: compact, side by side from tablet size up */}
-      <div className="mt-3 grid gap-4 md:mt-4 md:grid-cols-2 md:gap-8">
-        <div>
+      <div className="mt-3 grid grid-cols-1 gap-4 md:mt-4 md:grid-cols-2 md:items-start md:gap-10">
+        <div className="min-w-0">
           <VideoPreview src={p.previewVideo} title={p.title} className="rounded-2xl shadow-lg shadow-brand-900/10" />
         </div>
 
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">{categoryLabel(p.category)}</p>
           <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{p.title}</h1>
           {p.shortDesc && <p className="mt-1.5 line-clamp-2 text-sm text-zinc-500 md:line-clamp-none">{p.shortDesc}</p>}
@@ -105,22 +105,39 @@ function ProductView({ slug }) {
             </div>
           )}
 
-          {!ownedToken && offer > 0 && !coupon && (
+          {/* Coupon: offer banner (or a small link when there's no offer) that opens the code box right here */}
+          {!ownedToken && !coupon && !showCoupon && offer > 0 && (
             <button
               onClick={() => setShowCoupon(true)}
-              className="mt-3 flex w-full items-center justify-between rounded-xl bg-brand-50 px-4 py-2.5 text-left text-sm text-brand-800 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
+              className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-2.5 text-left text-sm text-brand-800 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
             >
               <span>
                 Have a creator's coupon? Pay only <b>{formatINR(offer)}</b>
               </span>
-              <span className="rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-brand-100">
+              <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-brand-100">
                 -{Math.round((1 - offer / p.price) * 100)}%
               </span>
             </button>
           )}
 
+          {!ownedToken && !coupon && showCoupon && (
+            <form onSubmit={applyCoupon} className="mt-3">
+              <div className="flex gap-2">
+                <input
+                  autoFocus
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                  placeholder="Coupon code"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-sm uppercase outline-none focus:border-brand-500"
+                />
+                <Button type="submit" variant="secondary" className="h-11" disabled={!couponInput.trim()}>Apply</Button>
+              </div>
+              {couponError && <p className="mt-1 text-xs text-red-600">{couponError}</p>}
+            </form>
+          )}
+
           {coupon && (
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800">
               <span>
                 <b>{coupon.code}</b> applied — you pay <b>{formatINR(coupon.amount)}</b>
               </span>
@@ -129,34 +146,19 @@ function ProductView({ slug }) {
           )}
 
           {!ownedToken && (
-            <Button className="mt-3 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
+            <Button size="lg" className="mt-3 w-full" loading={buyingId === p.id} onClick={() => buy(p, coupon?.code)}>
               Buy now{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
             </Button>
           )}
 
+          {!ownedToken && !coupon && !showCoupon && !offer && (
+            <button onClick={() => setShowCoupon(true)} className="mt-2 block w-full text-center text-xs text-zinc-500 underline">
+              Have a coupon code?
+            </button>
+          )}
+
           {/* Phones: other packs right under the Buy button, visible without scrolling */}
           <PackStripCompact products={others} className="mt-4 md:hidden" />
-
-          {!ownedToken && !coupon &&
-            (showCoupon ? (
-              <form onSubmit={applyCoupon} className="mt-3">
-                <div className="flex gap-2">
-                  <input
-                    autoFocus
-                    value={couponInput}
-                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                    placeholder="Coupon code"
-                    className="h-10 flex-1 rounded-xl border border-zinc-200 px-3 text-sm uppercase outline-none focus:border-brand-500"
-                  />
-                  <Button type="submit" variant="secondary" disabled={!couponInput.trim()}>Apply</Button>
-                </div>
-                {couponError && <p className="mt-1 text-xs text-red-600">{couponError}</p>}
-              </form>
-            ) : (
-              <button onClick={() => setShowCoupon(true)} className="mt-3 block w-full text-center text-xs text-zinc-500 underline">
-                Have a coupon code?
-              </button>
-            ))}
 
           {!ownedToken && (
             <p className="mt-3 text-center text-xs text-zinc-500">
