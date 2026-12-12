@@ -3,7 +3,7 @@ import { api } from '../../api/client';
 import { CATEGORIES, categoryLabel, formatINR, slugify, toPaise, toRupees } from '../../lib/format';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
-import { Input, Select, Textarea } from '../ui/Field';
+import { Input, Select } from '../ui/Field';
 import { ErrorBox } from '../ui/Card';
 import UploadInput from './UploadInput';
 
@@ -189,9 +189,8 @@ export default function ProductFormModal({ open, product, onClose, onSaved }) {
           </div>
         )}
 
-        <Section step="3" title="Description & preview" />
+        <Section step="3" title="Short description & preview" />
         <Input className="sm:col-span-2" label="Short description" value={form.shortDesc} onChange={set('shortDesc')} hint="One line shown on the product card" />
-        <Textarea className="sm:col-span-2" label="Full description" value={form.description} onChange={set('description')} placeholder="What's included, requirements, how to install…" />
         <div className="sm:col-span-2">
           <UploadInput label="Preview video" accept="video/*" value={form.previewVideo} onChange={set('previewVideo')} hint="Plays automatically (muted, looping) in the store. YouTube, Vimeo or an uploaded mp4 work best. Google Drive links play but can't autoplay." />
         </div>

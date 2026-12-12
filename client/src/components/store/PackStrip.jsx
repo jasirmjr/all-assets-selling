@@ -37,16 +37,16 @@ export default function PackStrip({ products }) {
   if (!products.length) return null;
 
   return (
-    <section className="mt-6 border-t border-zinc-200/70 pt-5 md:mt-8 md:pt-6" aria-label="More packs">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">More packs</h2>
+    <section className="mt-4 border-t border-zinc-200/70 pt-3 md:mt-8 md:pt-6" aria-label="More packs">
+      <div className="mb-2 flex items-center justify-between md:mb-3">
+        <h2 className="text-base font-semibold md:text-lg">More packs</h2>
         {products.length > 1 && (
           <span className="flex items-center gap-0.5 text-xs text-zinc-400 md:hidden">
             Swipe <ChevronRight size={13} />
           </span>
         )}
       </div>
-      {/* Phones: big swipeable cards (about 1.5 on screen). Tablets and up: a grid */}
+      {/* Phones: compact swipeable cards (about 2.3 on screen, so they fit on the first screen). Tablets and up: a grid */}
       <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5 [&::-webkit-scrollbar]:hidden">
         {products.map((p) => {
           const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
@@ -54,11 +54,11 @@ export default function PackStrip({ products }) {
             <Link
               key={p.id}
               to={`/p/${p.slug}`}
-              className="group w-[64%] shrink-0 snap-start overflow-hidden rounded-xl md:w-auto md:min-w-0 bg-white ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300"
+              className="group w-[42%] shrink-0 snap-start overflow-hidden rounded-xl md:w-auto md:min-w-0 bg-white ring-1 ring-zinc-200 transition hover:-translate-y-0.5 hover:shadow-md hover:ring-brand-300"
             >
               <Thumb product={p} />
-              <div className="p-3 md:p-2.5">
-                <p className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-900 group-hover:text-brand-700 md:text-[13px]">{p.title}</p>
+              <div className="p-2 md:p-2.5">
+                <p className="line-clamp-1 text-[13px] font-semibold md:line-clamp-2 leading-snug text-zinc-900 group-hover:text-brand-700 md:text-[13px]">{p.title}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs">
                   {owned[p.id] ? (
                     <span className="inline-flex items-center gap-1 font-medium text-emerald-600">
@@ -67,7 +67,7 @@ export default function PackStrip({ products }) {
                   ) : (
                     <>
                       <span className="font-semibold text-zinc-900">{formatINR(p.price)}</span>
-                      {offer > 0 && <span className="text-brand-700">{formatINR(offer)} with coupon</span>}
+                      {offer > 0 && <span className="hidden text-brand-700 sm:inline">{formatINR(offer)} with coupon</span>}
                     </>
                   )}
                 </p>
