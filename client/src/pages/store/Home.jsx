@@ -1,19 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Clapperboard, Film, Palette, Bot, LayoutGrid, Package } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
 import { CATEGORIES, categoryLabel } from '../../lib/format';
 import ProductCard from '../../components/store/ProductCard';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { EmptyState, ErrorBox, Spinner } from '../../components/ui/Card';
 
-const CATEGORY_ICONS = {
-  '': LayoutGrid,
-  CLAUDE_SKILL: Bot,
-  PREMIERE_PACK: Clapperboard,
-  AFTER_EFFECTS_PACK: Film,
-  LIGHTROOM_LUT: Palette,
-  OTHER: Package,
-};
+const SELECT =
+  'h-10 truncate rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-medium text-white outline-none focus:border-violet-400 [&>option]:bg-[#140b24]';
 
 const SORTS = {
   featured: { label: 'Featured', fn: () => 0 },
@@ -50,6 +43,7 @@ export default function Home() {
   const custom = Object.keys(counts)
     .filter((k) => k && !CATEGORIES[k])
     .sort((a, b) => a.localeCompare(b));
+  // Dropdown options
   const tabs = [
     ['', 'All'],
     ...Object.entries(CATEGORIES).filter(([k]) => counts[k]),
@@ -73,34 +67,24 @@ export default function Home() {
       </section>
 
       <section className="px-3 pb-12 pt-6 sm:px-5 sm:pt-8 lg:px-8">
-        {/* Filter toolbar: categories + sort */}
-        <div className="glass flex flex-col gap-2 rounded-2xl px-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="-mx-3 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] lg:mx-0 lg:px-0 [&::-webkit-scrollbar]:hidden">
-            {tabs.map(([key, label]) => {
-              const Icon = CATEGORY_ICONS[key] || Package;
-              const active = category === key;
-              return (
-                <button
-                  key={key}
-                  onClick={() => setCategory(key)}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3.5 text-sm font-semibold transition sm:gap-2 sm:px-4 sm:py-4 ${
-                    active ? 'border-violet-400 text-white' : 'border-transparent text-violet-200/60 hover:border-violet-400/40 hover:text-white'
-                  }`}
-                >
-                  <Icon size={16} className={active ? 'text-violet-300' : 'text-violet-300/50'} />
-                  {label}
-                  <span className={`text-xs font-medium ${active ? 'text-violet-300' : 'text-violet-300/40'}`}>{counts[key] || 0}</span>
-                </button>
-              );
-            })}
-          </div>
-          <label className="flex items-center gap-2 pb-3 text-sm text-violet-200/60 lg:pb-0">
-            <span className="whitespace-nowrap">Sort by</span>
+        {/* Filter toolbar: two fixed-size dropdowns, so new categories never make it wider */}
+        <div className="glass flex flex-wrap items-center gap-2 rounded-2xl p-3 sm:gap-4">
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-violet-200/60 sm:flex-none">
+            <span className="hidden whitespace-nowrap sm:inline">Category</span>
             <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              className="h-10 rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-medium text-white outline-none focus:border-violet-400 [&>option]:bg-[#140b24]"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Category"
+              className={`${SELECT} w-full sm:w-60`}
             >
+              {tabs.map(([key, label]) => (
+                <option key={key} value={key}>{label} ({counts[key] || 0})</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-violet-200/60 sm:ml-auto sm:flex-none">
+            <span className="hidden whitespace-nowrap sm:inline">Sort by</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" className={`${SELECT} w-full sm:w-60`}>
               {Object.entries(SORTS).map(([k, s]) => (
                 <option key={k} value={k}>{s.label}</option>
               ))}
