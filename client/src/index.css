@@ -67,3 +67,22 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/*
+  Phones: iOS zooms the page in when a text box under 16px gets focus (e.g. the email box in the
+  payment dialog), which leaves the page zoomed and scrollable sideways. 16px boxes stop that.
+*/
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Never let anything make the page scroll sideways */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}

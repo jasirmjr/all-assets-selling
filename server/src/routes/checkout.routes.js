@@ -48,12 +48,19 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
 
   const receipt = `rcpt_${crypto.randomBytes(8).toString('hex')}`;
   const rzpOrder = razorpay
-    ? await razorpay.orders.create({
-        amount: q.amount,
-        currency: 'INR',
-        receipt,
-        notes: { productId: product.id, influencer: q.influencer?.code || '' },
-      })
+    ? await razorpay.orders
+        .create({
+          amount: q.amount,
+          currency: 'INR',
+          receipt,
+          notes: { productId: product.id, influencer: q.influencer?.code || '' },
+        })
+        .catch((err) => {
+          // The SDK rejects with a plain object ({ statusCode, error: { description } }), not an Error.
+          // A 401 here means Razorpay refused our key id/secret, not that the buyer did anything wrong.
+          console.error('Razorpay order failed:', err?.statusCode, err?.error?.description || err);
+          throw new HttpError(502, 'Payments are temporarily unavailable. Please try again later.');
+        })
     : { id: `test_order_${crypto.randomBytes(8).toString('hex')}` };
 
   const order = await prisma.order.create({
