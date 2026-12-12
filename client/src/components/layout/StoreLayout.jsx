@@ -58,7 +58,6 @@ function StoreShell() {
               Restore your purchases
             </Link>
           </p>
-          <p>Secure payments by Razorpay</p>
         </div>
       </footer>
     </div>
