@@ -54,7 +54,7 @@ export default function StatCards({ counters: given, className = '' }) {
       <div className={`mx-auto grid max-w-5xl grid-cols-1 gap-3 sm:gap-4 ${cols}`}>
         {counters.map((c) => (
           <div key={c.id} className="glass rounded-2xl px-5 py-6 text-center">
-            <p className="num font-display text-4xl font-bold tracking-tight text-white tabular-nums sm:text-5xl">
+            <p className="num font-numbers text-4xl font-extrabold tracking-tight text-white tabular-nums sm:text-5xl">
               <span className="sr-only">{`${c.prefix || ''}${fmt.format(c.value)}${c.suffix || ''}`}</span>
               <span aria-hidden="true">
                 {c.prefix}

@@ -25,6 +25,9 @@
 
   /* Headings on the landing page */
   --font-display: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+
+  /* Big numbers on the store's number cards */
+  --font-numbers: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
