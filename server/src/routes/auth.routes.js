@@ -66,4 +66,26 @@ router.post('/change-password', limiter, requireAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
+router.post('/change-email', limiter, requireAuth, async (req, res) => {
+  const { currentPassword, newEmail } = parse(
+    z.object({ currentPassword: z.string(), newEmail: z.string().trim().email('enter a valid email') }),
+    req.body,
+  );
+  if (!(await bcrypt.compare(currentPassword, req.user.passwordHash))) {
+    throw new HttpError(400, 'Current password is wrong');
+  }
+  const email = newEmail.toLowerCase();
+  if (email !== req.user.email) {
+    const taken = await prisma.user.findUnique({ where: { email } });
+    if (taken) throw new HttpError(409, 'Another account already uses that email');
+  }
+  const updated = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { email },
+    include: { influencer: true },
+  });
+  setAuthCookie(res, updated);
+  res.json({ user: publicUser(updated) });
+});
+
 export default router;
