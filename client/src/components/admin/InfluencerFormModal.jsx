@@ -6,10 +6,8 @@ import { Input, Select, Textarea } from '../ui/Field';
 import { storeLink } from '../../lib/referral';
 import { ErrorBox } from '../ui/Card';
 
-// A fresh random password for each new influencer (no shared default that anyone could guess)
-const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const randomPassword = () =>
-  Array.from(crypto.getRandomValues(new Uint32Array(12)), (n) => ALPHABET[n % ALPHABET.length]).join('');
+// Default password filled in for every new influencer (they can change it in their Profile)
+const DEFAULT_PASSWORD = 'epkinfluencer@8642';
 
 const blank = {
   name: '',
@@ -47,7 +45,7 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
             email: influencer.user.email,
             password: '',
           }
-        : { ...blank, password: randomPassword() },
+        : { ...blank, password: DEFAULT_PASSWORD },
     );
   }, [open, influencer]);
 
@@ -104,10 +102,10 @@ export default function InfluencerFormModal({ open, influencer, onClose, onSaved
           label={influencer ? 'New password' : 'Password'}
           type="text"
           minLength={8}
-          placeholder=""
+          placeholder={influencer ? '' : DEFAULT_PASSWORD}
           value={form.password}
           onChange={set('password')}
-          hint={influencer ? 'Leave empty to keep current password' : 'A random password is filled in. Copy it and share it privately with the influencer.'}
+          hint={influencer ? 'Leave empty to keep current password' : 'The default password is filled in. Share it with the influencer and ask them to change it in their Profile.'}
         />
         <Select label="Status" value={form.status} onChange={set('status')}>
           <option value="ACTIVE">Active</option>
