@@ -204,3 +204,18 @@ model ActivityLog {
 
   @@index([createdAt])
 }
+
+// Countdown offer banner shown at the top of the store between startsAt and endsAt.
+// Display only: it never changes any price.
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  message   String?
+  startsAt  DateTime
+  endsAt    DateTime
+  active    Boolean  @default(true) // false = hidden even inside its time window
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([startsAt, endsAt])
+}

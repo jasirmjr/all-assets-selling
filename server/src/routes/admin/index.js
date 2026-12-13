@@ -8,6 +8,7 @@ import reports from './reports.routes.js';
 import upload from './upload.routes.js';
 import r2Upload from './r2-upload.routes.js';
 import coupons from './coupons.routes.js';
+import announcements from './announcements.routes.js';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use('/reports', reports);
 router.use('/upload/r2', r2Upload);
 router.use('/upload', upload);
 router.use('/coupons', coupons);
+router.use('/announcements', announcements);
 
 export default router;

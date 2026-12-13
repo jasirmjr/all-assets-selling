@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { OwnedProvider, useOwned } from '../../context/OwnedContext';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
+import OfferBanner from '../store/OfferBanner';
 
 // Green store pages: light links on the dark green header. Landing page: violet night theme.
 const linkStyles = {
@@ -46,6 +47,10 @@ function StoreShell() {
       </header>
 
       <main className="flex-1">
+        {/* Countdown offer set by the admin (shows only while an offer is running) */}
+        <div className={`mx-auto px-3 pt-4 empty:hidden sm:px-5 sm:pt-6 ${isLanding ? 'lg:px-8' : 'max-w-6xl'}`}>
+          <OfferBanner />
+        </div>
         <Outlet />
       </main>
 

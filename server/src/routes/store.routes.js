@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { HttpError, notFound, parse } from '../lib/http.js';
 import { quote } from '../services/pricing.service.js';
+import { currentAnnouncement } from '../services/announcement.service.js';
 
 const router = Router();
 
@@ -41,6 +42,12 @@ router.get('/products/:slug', async (req, res) => {
   });
   if (!product) throw notFound('Product not found');
   res.json({ product });
+});
+
+/** Countdown offer banner for the top of the store (display only, prices are not affected). */
+router.get('/announcement', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await currentAnnouncement());
 });
 
 /** Records a visit from an influencer link. Called once when ?ref=CODE is seen. */
