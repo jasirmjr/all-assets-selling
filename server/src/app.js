@@ -14,6 +14,10 @@ import checkoutRoutes, { razorpayWebhook } from './routes/checkout.routes.js';
 import influencerRoutes from './routes/influencer.routes.js';
 import adminRoutes from './routes/admin/index.js';
 import blobUploadRoute from './routes/blob-upload.routes.js';
+import { applyAdminReset } from './lib/adminReset.js';
+
+// Temporary admin login recovery (no-op unless its env vars are set; see lib/adminReset.js)
+const adminReset = applyAdminReset();
 
 const app = express();
 app.set('trust proxy', 1);
@@ -29,7 +33,7 @@ app.use(cookieParser());
 app.get('/api/health', (_req, res) =>
   res.json({ ok: true, paymentTestMode: env.paymentTestMode, uploads: env.r2Uploads ? 'r2' : env.blobUploads ? 'blob' : 'disk' }),
 );
-app.use('/api/auth', authRoutes);
+app.use('/api/auth', (_req, _res, next) => adminReset.then(() => next()), authRoutes);
 app.use('/api/uploads/blob', blobUploadRoute);
 app.use('/api', storeRoutes);
 app.use('/api', checkoutRoutes);
