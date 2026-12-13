@@ -6,6 +6,7 @@ import { prisma } from '../lib/prisma.js';
 import { HttpError, notFound, parse } from '../lib/http.js';
 import { quote } from '../services/pricing.service.js';
 import { currentAnnouncement } from '../services/announcement.service.js';
+import { publicStatCounters } from '../services/statCounter.service.js';
 
 const router = Router();
 
@@ -48,6 +49,12 @@ router.get('/products/:slug', async (req, res) => {
 router.get('/announcement', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json(await currentAnnouncement());
+});
+
+/** Number cards shown above the store footer. */
+router.get('/stat-cards', async (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ counters: await publicStatCounters() });
 });
 
 /** Records a visit from an influencer link. Called once when ?ref=CODE is seen. */

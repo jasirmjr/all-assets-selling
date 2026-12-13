@@ -9,6 +9,7 @@ import upload from './upload.routes.js';
 import r2Upload from './r2-upload.routes.js';
 import coupons from './coupons.routes.js';
 import announcements from './announcements.routes.js';
+import statCounters from './statCounters.routes.js';
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use('/upload/r2', r2Upload);
 router.use('/upload', upload);
 router.use('/coupons', coupons);
 router.use('/announcements', announcements);
+router.use('/stat-cards', statCounters);
 
 export default router;

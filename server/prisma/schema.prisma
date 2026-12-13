@@ -219,3 +219,16 @@ model Announcement {
 
   @@index([startsAt, endsAt])
 }
+
+// Number cards above the store footer ("100+ Happy customers"). Count up from 0 when scrolled into view.
+model StatCounter {
+  id        String   @id @default(cuid())
+  value     Int
+  prefix    String? // e.g. "₹"
+  suffix    String? // e.g. "+", "%", "K+"
+  label     String
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

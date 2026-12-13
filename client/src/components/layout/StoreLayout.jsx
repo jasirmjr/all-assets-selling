@@ -2,6 +2,7 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { OwnedProvider, useOwned } from '../../context/OwnedContext';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
 import OfferBanner from '../store/OfferBanner';
+import StatCards from '../store/StatCards';
 
 // Green store pages: light links on the dark green header. Landing page: violet night theme.
 const linkStyles = {
@@ -52,6 +53,8 @@ function StoreShell() {
           <OfferBanner />
         </div>
         <Outlet />
+        {/* Number cards set by the admin, just above the footer (home page only) */}
+        {isLanding && <StatCards className="px-3 pb-14 pt-2 sm:px-5 lg:px-8" />}
       </main>
 
       <footer className={`border-t ${bar}`}>
