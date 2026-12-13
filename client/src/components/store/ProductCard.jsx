@@ -32,13 +32,12 @@ export default function ProductCard({ product, onBuy, onCoupon, buying }) {
         <Link to={`/p/${product.slug}`} className="mt-1 line-clamp-2 text-sm font-semibold leading-snug text-white hover:text-violet-200 sm:text-base">
           {product.title}
         </Link>
-        {product.shortDesc && <p className="mt-1 line-clamp-2 text-xs text-violet-100/60 sm:mt-1.5 sm:text-sm">{product.shortDesc}</p>}
         <div className="mt-auto pt-3 sm:pt-4">
-          {/* Price: actual price, plus the coupon offer when there is one */}
-          <div className="flex items-baseline gap-2">
-            <span className="text-lg font-bold tracking-tight text-white sm:text-xl">{formatINR(product.price)}</span>
+          {/* Price: actual price, plus the coupon offer when there is one (always one line) */}
+          <div className="flex items-baseline gap-1.5 whitespace-nowrap sm:gap-2">
+            <span className="shrink-0 text-lg font-bold tracking-tight text-white sm:text-xl">{formatINR(product.price)}</span>
             {!ownedToken && offer > 0 && (
-              <span className="rounded-full bg-violet-400/15 px-2 py-0.5 text-[10px] font-semibold text-violet-200 ring-1 ring-inset ring-violet-300/25 sm:text-[11px]">
+              <span className="min-w-0 truncate text-[10px] font-semibold text-violet-300 sm:text-xs">
                 -{Math.round((1 - offer / product.price) * 100)}% with coupon
               </span>
             )}

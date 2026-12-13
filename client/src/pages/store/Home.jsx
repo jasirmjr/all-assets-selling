@@ -52,21 +52,8 @@ export default function Home() {
 
   return (
     <>
-      {/* Full-width banner with violet light glowing behind the heading */}
-      <section className="violet-glow relative overflow-hidden border-b border-violet-400/20">
-        <div className="pointer-events-none absolute left-1/2 top-0 h-full w-px -translate-x-1/2 bg-gradient-to-b from-fuchsia-300/80 via-violet-400/30 to-transparent" />
-        <div className="mx-auto max-w-6xl px-4 py-12 text-center sm:px-6 sm:py-14">
-          <h1 className="font-display relative text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-            Creator assets that save you hours.
-          </h1>
-          <p className="relative mx-auto mt-4 max-w-2xl text-violet-200/75">
-            Ready-made AI skills, editing packs, motion templates and colour presets built by working creators.
-            Watch the preview, buy in one click and start using it today.
-          </p>
-        </div>
-      </section>
-
-      <section className="px-3 pb-12 pt-6 sm:px-5 sm:pt-8 lg:px-8">
+      <section className="px-3 pb-12 pt-4 sm:px-5 sm:pt-6 lg:px-8">
+        <h1 className="sr-only">Creator assets: AI skills, editing packs, motion templates and colour presets</h1>
         {/* Filter toolbar: two fixed-size dropdowns, so new categories never make it wider */}
         <div className="glass flex flex-wrap items-center gap-2 rounded-2xl p-3 sm:gap-4">
           <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-violet-200/60 sm:flex-none">
