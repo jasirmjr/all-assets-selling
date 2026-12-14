@@ -8,6 +8,7 @@ import { loadRazorpay } from '../lib/razorpay';
 import { getBuyerEmail, getOwnedToken } from '../lib/owned';
 import { useOwned } from '../context/OwnedContext';
 import { adPrice, useAdOffer } from '../context/AdOfferContext';
+import { metaCookies, metaValue, trackMeta } from '../lib/metaPixel';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
@@ -87,6 +88,8 @@ export function useBuyNow() {
     ownedCtx?.setBuyerEmail(buyerEmail);
     setBuyingId(product.id);
     const done = () => setBuyingId(null);
+    const expected = coupon?.amount || (!couponCode && adP) || product.price;
+    trackMeta('InitiateCheckout', { content_ids: [product.id], content_name: product.title, content_type: 'product', num_items: 1, value: metaValue(expected), currency: 'INR' });
     try {
       // Server decides the price, coupon discount and influencer attribution, and checks ownership
       const order = await api.post('/checkout/order', {
@@ -96,6 +99,8 @@ export function useBuyNow() {
         adCode: !couponCode && adP ? adCode : undefined,
         ref: getReferral() || undefined,
         visitorId: getVisitorId(),
+        ...metaCookies(),
+        pageUrl: window.location.href,
       });
 
       if (order.alreadyOwned) {

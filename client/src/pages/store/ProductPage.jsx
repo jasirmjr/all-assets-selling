@@ -9,6 +9,7 @@ import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { useOfferLive } from '../../components/store/OfferBanner';
 import { adPrice, useAdOffer } from '../../context/AdOfferContext';
+import { metaValue, trackMeta } from '../../lib/metaPixel';
 import { api } from '../../api/client';
 import Button from '../../components/ui/Button';
 import { EmptyState, Spinner } from '../../components/ui/Card';
@@ -28,6 +29,13 @@ function ProductView({ slug }) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+  // Meta: someone looked at this pack (once per pack page)
+  const viewed = data?.product;
+  useEffect(() => {
+    if (!viewed) return;
+    const price = adPrice(adCode, viewed) || viewed.price;
+    trackMeta('ViewContent', { content_ids: [viewed.id], content_name: viewed.title, content_category: viewed.category, content_type: 'product', value: metaValue(price), currency: 'INR' });
+  }, [viewed?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const { buy, buyingId, buyDialog } = useBuyNow();
   // Optional coupon — never required to buy
   const [showCoupon, setShowCoupon] = useState(false);

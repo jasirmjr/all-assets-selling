@@ -5,6 +5,7 @@ import { saveOwned } from '../../lib/owned';
 import { useOwned } from '../../context/OwnedContext';
 import { useFetch } from '../../hooks/useFetch';
 import { formatINR } from '../../lib/format';
+import { metaValue, trackMeta } from '../../lib/metaPixel';
 import { EmptyState, Spinner } from '../../components/ui/Card';
 
 export default function OrderSuccess() {
@@ -21,6 +22,21 @@ export default function OrderSuccess() {
       refreshOwned?.();
     }
   }, [order, token, refreshOwned, setBuyerEmail]);
+
+  // Meta: the sale, once per order on this device, and only right after paying (not when an old
+  // download link is reopened). The server sends the same event id, so Meta counts it once.
+  useEffect(() => {
+    if (order?.status !== 'PAID' || !order.eventId) return;
+    const key = `metaPurchase:${order.eventId}`;
+    const recent = order.paidAt && Date.now() - new Date(order.paidAt).getTime() < 24 * 60 * 60 * 1000;
+    if (!recent || localStorage.getItem(key)) return;
+    localStorage.setItem(key, '1');
+    trackMeta(
+      'Purchase',
+      { content_ids: [order.productId], content_name: order.productTitle, content_type: 'product', num_items: 1, value: metaValue(order.amount), currency: 'INR' },
+      order.eventId,
+    );
+  }, [order]);
 
   if (loading) return <Spinner />;
   if (error) return <EmptyState title="Order not found" />;

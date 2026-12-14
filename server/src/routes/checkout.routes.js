@@ -9,6 +9,7 @@ import { razorpay, verifyPaymentSignature, verifyWebhookSignature } from '../lib
 import { quote } from '../services/pricing.service.js';
 import { loadOwnedMap, markOrderPaid } from '../services/order.service.js';
 import { sendAlreadyOwned, sendOrderLinksTo } from '../services/email.service.js';
+import { saveEventContext } from '../services/meta.service.js';
 import { clearBuyerCookie, getBuyerEmailFromCookie, setBuyerCookie, verifyRestoreToken } from '../middleware/auth.js';
 
 const router = Router();
@@ -27,6 +28,10 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
       adCode: z.string().trim().max(40).optional(), // from an ad link (/?offer=CODE)
       ref: z.string().max(40).optional(),
       visitorId: z.string().max(64).optional(),
+      // Meta Pixel cookies + page, so the sale can be matched to the ad click
+      fbp: z.string().max(200).optional(),
+      fbc: z.string().max(500).optional(),
+      pageUrl: z.string().max(1000).optional(),
     }),
     req.body,
   );
@@ -83,6 +88,14 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
       // Unguessable: this token is the only key to the order page and the download
       downloadToken: crypto.randomBytes(24).toString('base64url'),
     },
+  });
+
+  await saveEventContext(order.id, {
+    fbp: data.fbp,
+    fbc: data.fbc,
+    ip: req.ip,
+    userAgent: req.get('user-agent')?.slice(0, 500),
+    sourceUrl: data.pageUrl,
   });
 
   res.json({
@@ -159,6 +172,7 @@ router.get('/orders/:token', rateLimit({ windowMs: 60 * 1000, limit: 60 }), asyn
   const paid = order.status === 'PAID';
   res.json({
     order: {
+      eventId: order.id, // Meta Purchase event id, shared with the server's Conversions API copy
       status: order.status,
       productId: order.product.id,
       productSlug: order.product.slug,

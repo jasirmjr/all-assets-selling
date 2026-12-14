@@ -11,6 +11,7 @@ import coupons from './coupons.routes.js';
 import announcements from './announcements.routes.js';
 import statCounters from './statCounters.routes.js';
 import adOffers from './adOffers.routes.js';
+import tracking from './tracking.routes.js';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use('/coupons', coupons);
 router.use('/announcements', announcements);
 router.use('/stat-cards', statCounters);
 router.use('/ad-offers', adOffers);
+router.use('/tracking', tracking);
 
 export default router;

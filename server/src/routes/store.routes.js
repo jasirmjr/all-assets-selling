@@ -7,7 +7,8 @@ import { HttpError, notFound, parse } from '../lib/http.js';
 import { quote } from '../services/pricing.service.js';
 import { currentAnnouncement } from '../services/announcement.service.js';
 import { publicStatCounters } from '../services/statCounter.service.js';
-import { findActiveAdOffer } from '../services/adOffer.service.js';
+import { findActiveAdOffer, recordAdClick } from '../services/adOffer.service.js';
+import { getMetaSettings } from '../services/meta.service.js';
 
 const router = Router();
 
@@ -63,6 +64,19 @@ router.get('/ad-offer/:code', rateLimit({ windowMs: 60 * 1000, limit: 60 }), asy
   res.set('Cache-Control', 'no-store');
   const ad = await findActiveAdOffer(String(req.params.code).slice(0, 40));
   res.json(ad ? { valid: true, code: ad.code } : { valid: false });
+});
+
+/** Someone opened an ad link (/?offer=CODE): count the click. Same answer as GET /ad-offer/:code. */
+router.post('/ad-offer/:code/click', rateLimit({ windowMs: 60 * 1000, limit: 30 }), async (req, res) => {
+  const ad = await recordAdClick(String(req.params.code).slice(0, 40));
+  res.json(ad ? { valid: true, code: ad.code } : { valid: false });
+});
+
+/** Public tracking settings: the Meta Pixel ID (not secret: it is in every page that uses the Pixel). */
+router.get('/site-config', async (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  const { pixelId } = await getMetaSettings().catch(() => ({ pixelId: '' }));
+  res.json({ metaPixelId: pixelId || null });
 });
 
 /** Records a visit from an influencer link. Called once when ?ref=CODE is seen. */

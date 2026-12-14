@@ -49,8 +49,9 @@ export function AdOfferProvider({ children }) {
       navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
     }
     if (!candidate) return;
-    api
-      .get(`/ad-offer/${encodeURIComponent(candidate)}`)
+    const code = encodeURIComponent(candidate);
+    // A fresh link opening counts as a click; a remembered code is only re-checked
+    (fromUrl ? api.post(`/ad-offer/${code}/click`) : api.get(`/ad-offer/${code}`))
       .then((r) => {
         if (r.valid) {
           // A fresh click restarts the 30 days; a repeat visit keeps the original date

@@ -229,8 +229,28 @@ model StatCounter {
   label     String
   sortOrder Int      @default(0)
   active    Boolean  @default(true)
+  clicks    Int      @default(0) // times the link was opened (each ad click that reaches the store)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Site-wide settings set from admin, e.g. meta.pixelId, meta.testEventCode.
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Browser details saved at checkout so a purchase can be sent to Meta's Conversions API
+// and matched to the ad click. One row per order (only when META_CAPI_TOKEN is set).
+model MetaEventContext {
+  orderId   String   @id
+  fbp       String? // _fbp cookie set by the Meta Pixel
+  fbc       String? // _fbc cookie / fbclid from the ad click
+  ip        String?
+  userAgent String?
+  sourceUrl String?
+  createdAt DateTime @default(now())
 }
 
 // Ad links (e.g. a Meta ad pointing to /?offer=META). Visitors who arrive from the link see and pay

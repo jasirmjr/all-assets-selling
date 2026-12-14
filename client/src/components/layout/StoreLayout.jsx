@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OwnedProvider, useOwned } from '../../context/OwnedContext';
 import { AdOfferProvider } from '../../context/AdOfferContext';
+import { api } from '../../api/client';
+import { initMetaPixel, trackMeta } from '../../lib/metaPixel';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
 import OfferBanner, { OfferLiveContext } from '../store/OfferBanner';
 import StatCards from '../store/StatCards';
@@ -24,6 +26,7 @@ export default function StoreLayout() {
 
 function StoreShell() {
   useReferralCapture();
+  useMetaPixel();
   const { owned } = useOwned();
   const ownedCount = Object.keys(owned).length;
   const [offerLive, setOfferLive] = useState(false);
@@ -93,4 +96,22 @@ function StoreShell() {
       </footer>
     </div>
   );
+}
+
+// Meta Pixel on store pages only (never in admin or the influencer dashboard): loads once with the
+// Pixel ID set in admin, then counts a PageView on every page change.
+let pixelRequested = false;
+function useMetaPixel() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pixelRequested) return;
+    pixelRequested = true;
+    api
+      .get('/site-config')
+      .then((c) => initMetaPixel(c.metaPixelId))
+      .catch(() => initMetaPixel(null));
+  }, []);
+  useEffect(() => {
+    trackMeta('PageView');
+  }, [pathname]);
 }

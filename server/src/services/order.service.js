@@ -1,5 +1,6 @@
 import { prisma } from '../lib/prisma.js';
 import { sendOrderReceipt } from './email.service.js';
+import { sendPurchaseToMeta } from './meta.service.js';
 
 /** Razorpay uses this placeholder when no email was collected */
 const PLACEHOLDER_EMAILS = ['void@razorpay.com'];
@@ -10,7 +11,7 @@ const PLACEHOLDER_EMAILS = ['void@razorpay.com'];
  * `payment` = Razorpay payment entity (optional) — we copy the buyer's email/phone from it.
  */
 export async function markOrderPaid(razorpayOrderId, razorpayPaymentId, payment = null) {
-  await prisma.order.updateMany({
+  const { count: newlyPaid } = await prisma.order.updateMany({
     where: { razorpayOrderId, status: { in: ['CREATED', 'FAILED'] } },
     data: { status: 'PAID', razorpayPaymentId, paidAt: new Date() },
   });
@@ -27,6 +28,8 @@ export async function markOrderPaid(razorpayOrderId, razorpayPaymentId, payment 
   // Email the receipt + download link (sent once). Awaited because serverless hosts like Vercel
   // may stop the function right after the response; sendOrderReceipt never throws on email errors.
   if (order?.status === 'PAID') await sendOrderReceipt(order.id).catch((e) => console.error('receipt email', e));
+  // Tell Meta about the sale once, the first time the order turns PAID (never throws)
+  if (newlyPaid && order?.status === 'PAID') await sendPurchaseToMeta(order);
   return order;
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../api/client';
 import { useFetch } from '../../hooks/useFetch';
 import { formatINR } from '../../lib/format';
@@ -55,7 +55,14 @@ export default function AdLinks() {
       ),
     },
     { key: 'active', label: 'Status', render: (a) => <Badge tone={a.active ? 'green' : 'gray'}>{a.active ? 'On' : 'Off'}</Badge> },
+    { key: 'clicks', label: 'Clicks', align: 'right', render: (a) => <span className="num">{a.clicks ?? 0}</span> },
     { key: 'sales', label: 'Sales', align: 'right', render: (a) => <span className="num">{a.sales}</span> },
+    {
+      key: 'conversion',
+      label: 'Converted',
+      align: 'right',
+      render: (a) => <span className="num">{a.clicks ? `${((a.sales / a.clicks) * 100).toFixed(1)}%` : '–'}</span>,
+    },
     { key: 'revenue', label: 'Revenue', align: 'right', render: (a) => <span className="num">{formatINR(a.revenue)}</span> },
     {
       key: 'actions',
@@ -89,12 +96,14 @@ export default function AdLinks() {
             <Table columns={columns} rows={rows} empty="No ad links yet" emptyDescription="Create one, then paste its link into your ad." />
           )}
         </Card>
+        <MetaPixelCard />
         <Card title="Good to know">
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-zinc-600">
             <li>The offer stays on until you switch the link off. Switching off works straight away, even for people who opened the link earlier.</li>
             <li>A visitor's browser remembers the link for 30 days, so they still get the price if they come back later without the ad.</li>
             <li>Ad link sales earn no influencer commission. They show in Orders with the source "Ad".</li>
             <li>Anyone who has the link gets the price, so it works like a public coupon.</li>
+            <li>Clicks count every time the link is opened, so one person opening it twice counts twice.</li>
           </ul>
         </Card>
       </div>
@@ -178,5 +187,82 @@ function AdLinkFormModal({ adLink, onClose, onSaved }) {
         <Toggle label="Switched on" checked={form.active} onChange={set('active')} />
       </form>
     </Modal>
+  );
+}
+
+/** Meta Pixel ID + test event code. The Conversions API token lives only on the server (META_CAPI_TOKEN). */
+function MetaPixelCard() {
+  const toast = useToast();
+  const { data, loading, error, reload } = useFetch('/admin/tracking/meta');
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(null);
+  if (data && !form) setForm({ pixelId: data.pixelId || '', testEventCode: data.testEventCode || '' });
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await api.put('/admin/tracking/meta', form);
+      toast(form.pixelId ? 'Meta Pixel saved' : 'Meta Pixel removed');
+      setForm(null);
+      reload();
+    } catch (err) {
+      setSaveError(err);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card
+      title="Meta Pixel"
+      subtitle="Sends page views, pack views, checkouts started and purchases (with the amount paid) to Meta, so Ads Manager shows the results of each ad."
+    >
+      <ErrorBox error={error || saveError} />
+      {loading && !form ? (
+        <Spinner />
+      ) : form ? (
+        <form onSubmit={submit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Pixel ID"
+              inputMode="numeric"
+              placeholder="123456789012345"
+              value={form.pixelId}
+              onChange={(e) => setForm((f) => ({ ...f, pixelId: e.target.value.replace(/\D/g, '') }))}
+              hint="Events Manager → Data sources → your Pixel. Leave empty to switch tracking off."
+            />
+            <Input
+              label="Test event code (optional)"
+              placeholder="TEST12345"
+              value={form.testEventCode}
+              onChange={(e) => setForm((f) => ({ ...f, testEventCode: e.target.value.trim() }))}
+              hint="From Events Manager → Test events. Only while testing; clear it before the ads run."
+            />
+          </div>
+          <div className="flex items-start gap-2 rounded-lg bg-zinc-50 p-3 text-sm">
+            {data?.capiConfigured ? (
+              <>
+                <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" />
+                <p className="text-zinc-700">Conversions API is on: purchases are also sent from the server, so sales count even when a browser blocks the Pixel.</p>
+              </>
+            ) : (
+              <>
+                <CircleAlert size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                <p className="text-zinc-700">
+                  Conversions API is off. For more accurate sale counts, create an access token in Events Manager → your Pixel → Settings, add it
+                  to Vercel as the environment variable <span className="font-mono text-xs">META_CAPI_TOKEN</span>, then redeploy.
+                </p>
+              </>
+            )}
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" loading={saving}>Save</Button>
+          </div>
+        </form>
+      ) : null}
+    </Card>
   );
 }

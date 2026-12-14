@@ -19,6 +19,8 @@ export function ensureAdOfferTable() {
         CONSTRAINT "AdOffer_pkey" PRIMARY KEY ("id")
       )`);
     await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "AdOffer_code_key" ON "AdOffer"("code")`);
+    // Added after the first release, so existing tables get it too
+    await prisma.$executeRawUnsafe(`ALTER TABLE "AdOffer" ADD COLUMN IF NOT EXISTS "clicks" INTEGER NOT NULL DEFAULT 0`);
   })().catch((e) => {
     ready = undefined; // try again on the next request
     throw e;
@@ -37,4 +39,12 @@ export async function findActiveAdOffer(rawCode) {
 /** What a buyer from an ad link pays for this pack: the pack's offer price, if it has one. */
 export function adPriceFor(product) {
   return product.couponPrice != null && product.couponPrice < product.price ? product.couponPrice : null;
+}
+
+/** Counts one opening of the ad link. Returns the link if it is switched on, else null. */
+export async function recordAdClick(rawCode) {
+  const ad = await findActiveAdOffer(rawCode);
+  if (!ad) return null;
+  await prisma.adOffer.update({ where: { id: ad.id }, data: { clicks: { increment: 1 } } });
+  return ad;
 }
