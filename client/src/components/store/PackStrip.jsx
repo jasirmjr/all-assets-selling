@@ -3,6 +3,7 @@ import { CheckCircle2, ChevronRight, Film } from 'lucide-react';
 import { formatINR } from '../../lib/format';
 import { embedUrl, thumbnailUrl } from '../../lib/video';
 import { useOwned } from '../../context/OwnedContext';
+import { adPrice, useAdOffer } from '../../context/AdOfferContext';
 import LazyVideo from './LazyVideo';
 
 /** The store's other packs: same category first, then the rest in featured order. */
@@ -34,6 +35,7 @@ function Thumb({ product }) {
  */
 export default function PackStrip({ products }) {
   const { owned } = useOwned();
+  const adCode = useAdOffer();
   if (!products.length) return null;
 
   return (
@@ -50,6 +52,7 @@ export default function PackStrip({ products }) {
       <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-6 sm:px-6 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5 [&::-webkit-scrollbar]:hidden">
         {products.map((p) => {
           const offer = p.couponPrice && p.couponPrice < p.price ? p.couponPrice : 0;
+          const adP = adPrice(adCode, p);
           return (
             <Link
               key={p.id}
@@ -66,8 +69,9 @@ export default function PackStrip({ products }) {
                     </span>
                   ) : (
                     <>
-                      <span className="font-semibold text-zinc-900">{formatINR(p.price)}</span>
-                      {offer > 0 && <span className="hidden text-brand-700 sm:inline">{formatINR(offer)} with coupon</span>}
+                      <span className="font-semibold text-zinc-900">{formatINR(adP || p.price)}</span>
+                      {adP && <span className="text-zinc-400 line-through">{formatINR(p.price)}</span>}
+                      {!adP && offer > 0 && <span className="hidden text-brand-700 sm:inline">{formatINR(offer)} with coupon</span>}
                     </>
                   )}
                 </p>

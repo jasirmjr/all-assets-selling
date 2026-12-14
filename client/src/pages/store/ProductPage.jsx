@@ -8,6 +8,7 @@ import PackStrip, { otherPacks } from '../../components/store/PackStrip';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
 import { useOfferLive } from '../../components/store/OfferBanner';
+import { adPrice, useAdOffer } from '../../context/AdOfferContext';
 import { api } from '../../api/client';
 import Button from '../../components/ui/Button';
 import { EmptyState, Spinner } from '../../components/ui/Card';
@@ -20,6 +21,7 @@ export default function ProductPage() {
 
 function ProductView({ slug }) {
   const offerLive = useOfferLive(); // countdown offer showing: hide the "-x%" badge
+  const adCode = useAdOffer();
   const { data, loading, error } = useFetch(`/products/${slug}`);
   const { data: store } = useFetch('/products');
   const { owned } = useOwned();
@@ -61,6 +63,9 @@ function ProductView({ slug }) {
   const ownedItem = owned[p.id];
   const ownedToken = ownedItem?.token;
   const howToVideo = ownedItem?.howToVideo;
+  // Came from an ad link: the offer price is the price, no coupon box
+  const adP = ownedToken ? null : adPrice(adCode, p);
+  const shownPrice = coupon ? coupon.amount : adP || p.price;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6 sm:py-6">
@@ -82,9 +87,14 @@ function ProductView({ slug }) {
           {/* Price and Buy now on one row */}
           <div className="mt-3 flex items-center gap-4 sm:mt-4">
             <div className="flex shrink-0 flex-col leading-none">
-              {coupon && <span className="mb-1 text-sm font-medium text-zinc-400 line-through decoration-2">{formatINR(p.price)}</span>}
-              <span className={`text-3xl font-bold tracking-tight ${coupon ? 'text-brand-700' : 'text-zinc-900'}`}>
-                {formatINR(coupon ? coupon.amount : p.price)}
+              {shownPrice < p.price && (
+                <span className="mb-1 flex items-center gap-1.5">
+                  <span className="text-sm font-medium text-zinc-400 line-through decoration-2">{formatINR(p.price)}</span>
+                  {adP && !offerLive && <span className="text-xs font-semibold text-brand-700">-{Math.round((1 - adP / p.price) * 100)}%</span>}
+                </span>
+              )}
+              <span className={`text-3xl font-bold tracking-tight ${shownPrice < p.price ? 'text-brand-700' : 'text-zinc-900'}`}>
+                {formatINR(shownPrice)}
               </span>
             </div>
             {!ownedToken && (
@@ -118,7 +128,7 @@ function ProductView({ slug }) {
           )}
 
           {/* Coupon: offer banner (or a small link when there's no offer) that opens the code box right here */}
-          {!ownedToken && !coupon && !showCoupon && offer > 0 && (
+          {!ownedToken && !adP && !coupon && !showCoupon && offer > 0 && (
             <button
               onClick={() => setShowCoupon(true)}
               className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-2.5 text-left text-sm text-brand-800 ring-1 ring-inset ring-brand-100 hover:bg-brand-100"
@@ -134,7 +144,7 @@ function ProductView({ slug }) {
             </button>
           )}
 
-          {!ownedToken && !coupon && showCoupon && (
+          {!ownedToken && !adP && !coupon && showCoupon && (
             <form onSubmit={applyCoupon} className="mt-3">
               <div className="flex gap-2">
                 <input

@@ -23,6 +23,7 @@ import AdminTransactions from './pages/admin/Transactions';
 import AdminAccount from './pages/admin/Account';
 import AdminOffers from './pages/admin/Offers';
 import AdminStatCards from './pages/admin/StatCardsAdmin';
+import AdminAdLinks from './pages/admin/AdLinks';
 
 import InfluencerOverview from './pages/influencer/Overview';
 import InfluencerLinks from './pages/influencer/Links';
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="transactions" element={<AdminTransactions />} />
         <Route path="offers" element={<AdminOffers />} />
         <Route path="number-cards" element={<AdminStatCards />} />
+        <Route path="ad-links" element={<AdminAdLinks />} />
         <Route path="account" element={<AdminAccount />} />
       </Route>
 

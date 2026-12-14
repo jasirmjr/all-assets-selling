@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OwnedProvider, useOwned } from '../../context/OwnedContext';
+import { AdOfferProvider } from '../../context/AdOfferContext';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
 import OfferBanner, { OfferLiveContext } from '../store/OfferBanner';
 import StatCards from '../store/StatCards';
@@ -14,7 +15,9 @@ const linkStyles = {
 export default function StoreLayout() {
   return (
     <OwnedProvider>
-      <StoreShell />
+      <AdOfferProvider>
+        <StoreShell />
+      </AdOfferProvider>
     </OwnedProvider>
   );
 }

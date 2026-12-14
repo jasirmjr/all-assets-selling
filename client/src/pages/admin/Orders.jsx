@@ -147,6 +147,7 @@ export default function Orders() {
                   <div className="flex items-center gap-1.5">
                     <Badge>{o.source}</Badge>
                     {o.influencer && <span className="text-xs text-zinc-500">{o.influencer.user.name}</span>}
+                    {o.source === 'AD' && o.couponCode && <span className="text-xs text-zinc-500">{o.couponCode}</span>}
                   </div>
                 ),
               },

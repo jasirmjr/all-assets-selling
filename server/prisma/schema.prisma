@@ -140,8 +140,8 @@ model Order {
   // The influencer x pack settings this sale was credited through (coupon usage counts come from here)
   promotionId  String?
   promotion    Promotion?  @relation(fields: [promotionId], references: [id], onDelete: SetNull)
-  source       String      @default("DIRECT") // DIRECT | LINK | COUPON
-  couponCode   String?
+  source       String      @default("DIRECT") // DIRECT | LINK | COUPON | AD
+  couponCode   String? // coupon code typed, or the ad link code when source = AD
   visitorId    String?
 
   // Filled in from Razorpay after payment (buyer enters them in the Razorpay popup)
@@ -228,6 +228,18 @@ model StatCounter {
   suffix    String? // e.g. "+", "%", "K+"
   label     String
   sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Ad links (e.g. a Meta ad pointing to /?offer=META). Visitors who arrive from the link see and pay
+// each pack's offer price (Product.couponPrice) without typing a code, until the link is switched off.
+// Orders made this way have source "AD" and couponCode = this code. No influencer commission.
+model AdOffer {
+  id        String   @id @default(cuid())
+  code      String   @unique // upper case, used in the link: /?offer=CODE
+  name      String // admin's own note, e.g. "Meta ads December"
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

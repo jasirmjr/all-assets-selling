@@ -4,6 +4,7 @@ import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from './VideoPreview';
 import { useOwned } from '../../context/OwnedContext';
 import { useOfferLive } from './OfferBanner';
+import { adPrice, useAdOffer } from '../../context/AdOfferContext';
 
 /** Product card for the landing page (violet night theme: dark glass with violet accents). */
 export default function ProductCard({ product, onBuy, onCoupon, buying }) {
@@ -12,6 +13,8 @@ export default function ProductCard({ product, onBuy, onCoupon, buying }) {
   // While the countdown offer card is showing, the "-x%" badge is hidden
   const offerLive = useOfferLive();
   const { owned } = useOwned();
+  // Visitor came from an ad link: the offer price is the price, no code needed
+  const adP = adPrice(useAdOffer(), product);
   const ownedItem = owned[product.id];
   const ownedToken = ownedItem?.token;
   const howToVideo = ownedItem?.howToVideo;
@@ -38,14 +41,24 @@ export default function ProductCard({ product, onBuy, onCoupon, buying }) {
         <div className="mt-auto pt-3 sm:pt-4">
           {/* Price: actual price, plus the coupon offer when there is one (always one line) */}
           <div className="flex items-baseline gap-1.5 whitespace-nowrap sm:gap-2">
-            <span className="shrink-0 text-lg font-bold tracking-tight text-white sm:text-xl">{formatINR(product.price)}</span>
-            {!ownedToken && offer > 0 && !offerLive && (
+            {!ownedToken && adP ? (
+              <>
+                <span className="shrink-0 text-lg font-bold tracking-tight text-white sm:text-xl">{formatINR(adP)}</span>
+                <span className="min-w-0 truncate text-[11px] font-medium text-violet-200/50 line-through sm:text-sm">{formatINR(product.price)}</span>
+                {!offerLive && (
+                  <span className="shrink-0 text-[10px] font-semibold text-violet-300 sm:text-xs">-{Math.round((1 - adP / product.price) * 100)}%</span>
+                )}
+              </>
+            ) : (
+              <span className="shrink-0 text-lg font-bold tracking-tight text-white sm:text-xl">{formatINR(product.price)}</span>
+            )}
+            {!ownedToken && !adP && offer > 0 && !offerLive && (
               <span className="min-w-0 truncate text-[10px] font-semibold text-violet-300 sm:text-xs">
                 -{Math.round((1 - offer / product.price) * 100)}% with coupon
               </span>
             )}
           </div>
-          {!ownedToken && offer > 0 && (
+          {!ownedToken && !adP && offer > 0 && (
             <button
               type="button"
               onClick={onCoupon}

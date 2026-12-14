@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Users, BarChart3, ShoppingBag, Wallet, History, ArrowLeftRight, Ticket, UserCog, Megaphone, Hash } from 'lucide-react';
+import { LayoutDashboard, Package, Users, BarChart3, ShoppingBag, Wallet, History, ArrowLeftRight, Ticket, UserCog, Megaphone, Hash, Link2 } from 'lucide-react';
 import DashboardShell from './DashboardShell';
 
 const nav = [
@@ -12,6 +12,7 @@ const nav = [
   { to: '/admin/influencers', label: 'Influencers', icon: Users },
   { to: '/admin/coupons', label: 'Coupons', icon: Ticket },
   { to: '/admin/offers', label: 'Offer banner', icon: Megaphone },
+  { to: '/admin/ad-links', label: 'Ad links', icon: Link2 },
   { to: '/admin/number-cards', label: 'Number cards', icon: Hash },
   { to: '/admin/tracking', label: 'Tracking', icon: BarChart3 },
   { to: '/admin/activity', label: 'Activity log', icon: History },

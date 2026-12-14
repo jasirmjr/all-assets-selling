@@ -7,6 +7,7 @@ import { getReferral, getVisitorId } from '../lib/referral';
 import { loadRazorpay } from '../lib/razorpay';
 import { getBuyerEmail, getOwnedToken } from '../lib/owned';
 import { useOwned } from '../context/OwnedContext';
+import { adPrice, useAdOffer } from '../context/AdOfferContext';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
@@ -28,6 +29,7 @@ export function useBuyNow() {
   const navigate = useNavigate();
   const toast = useToast();
   const ownedCtx = useOwned();
+  const adCode = useAdOffer(); // from an ad link: offer price without a code
   const [buyingId, setBuyingId] = useState(null);
   const [pending, setPending] = useState(null); // { product, couponCode }
   const [email, setEmail] = useState('');
@@ -80,6 +82,7 @@ export function useBuyNow() {
     e.preventDefault();
     const { product } = pending;
     const couponCode = pending.couponCode || coupon?.code;
+    const adP = adPrice(adCode, product);
     const buyerEmail = email.trim().toLowerCase();
     ownedCtx?.setBuyerEmail(buyerEmail);
     setBuyingId(product.id);
@@ -90,6 +93,7 @@ export function useBuyNow() {
         productId: product.id,
         email: buyerEmail,
         couponCode: couponCode || undefined,
+        adCode: !couponCode && adP ? adCode : undefined,
         ref: getReferral() || undefined,
         visitorId: getVisitorId(),
       });
@@ -145,8 +149,10 @@ export function useBuyNow() {
   // Coupon section: only when the pack has an offer and no coupon was applied before opening the dialog
   const product = pending?.product;
   const offer = product?.couponPrice && product.couponPrice < product.price ? product.couponPrice : 0;
+  const adP = adPrice(adCode, product);
+  const payAmount = coupon?.amount || (!pending?.couponCode && adP) || null;
   const couponBox =
-    !product || pending.couponCode || !offer ? null : coupon ? (
+    !product || pending.couponCode || !offer || adP ? null : coupon ? (
       <div className="mt-4 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
         <span>
           <b>{coupon.code}</b> applied — you pay <b>{formatINR(coupon.amount)}</b>
@@ -227,7 +233,7 @@ export function useBuyNow() {
             placeholder="you@example.com"
           />
           <Button type="submit" className="mt-5 w-full" loading={buyingId === pending?.product.id}>
-            <Mail size={16} /> Continue to payment{coupon ? ` — ${formatINR(coupon.amount)}` : ''}
+            <Mail size={16} /> Continue to payment{payAmount ? ` — ${formatINR(payAmount)}` : ''}
           </Button>
         </form>
       )}

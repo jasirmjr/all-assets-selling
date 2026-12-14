@@ -24,6 +24,7 @@ const statusTone = {
   COUPON: 'violet',
   LINK: 'violet',
   DIRECT: 'gray',
+  AD: 'blue',
   // Ledger entry types
   SALE: 'green',
   REFUND: 'red',
@@ -43,6 +44,7 @@ const statusTone = {
 
 const labels = {
   PAYOUT_VOID: 'Payout voided',
+  AD: 'Ad',
   CREATED: 'Not paid',
   SCHEDULED: 'Starts later',
   LIMIT_REACHED: 'Limit reached',

@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import { percentOf } from '../lib/money.js';
 import { badRequest } from '../lib/http.js';
 import { env } from '../config/env.js';
+import { adPriceFor, findActiveAdOffer } from './adOffer.service.js';
 
 export const normalizeCode = (code) => String(code || '').trim().toUpperCase();
 
@@ -96,22 +97,31 @@ async function findReferralPromotion(refCode, visitorId, product) {
 /**
  * Single source of truth for what a buyer pays and who earns commission.
  * Coupon: only on packs it is assigned to; price = that assignment's price (or the pack's offer price).
+ * Ad link (/?offer=CODE): the pack's offer price, no code to type, no commission.
  * Link: full price; commission only if the influencer actively promotes this pack.
- * A coupon always wins over a link.
+ * A coupon wins over an ad link, and an ad link wins over an influencer link.
  */
-export async function quote({ product, couponCode, refCode, visitorId }) {
+export async function quote({ product, couponCode, adCode, refCode, visitorId }) {
   const listPrice = product.price;
   let promo = null;
   let source = 'DIRECT';
   let amount = listPrice;
+  let ad = null;
 
   if (couponCode) {
     promo = await findCouponPromotion(couponCode, product);
     source = 'COUPON';
     amount = couponPriceFor(promo, product);
   } else {
-    promo = await findReferralPromotion(refCode, visitorId, product);
-    if (promo) source = 'LINK';
+    const adPrice = adCode ? adPriceFor(product) : null;
+    ad = adPrice != null ? await findActiveAdOffer(adCode) : null;
+    if (ad) {
+      source = 'AD';
+      amount = adPrice;
+    } else {
+      promo = await findReferralPromotion(refCode, visitorId, product);
+      if (promo) source = 'LINK';
+    }
   }
 
   amount = Math.max(amount, 100); // Razorpay minimum is ₹1
@@ -125,7 +135,7 @@ export async function quote({ product, couponCode, refCode, visitorId }) {
     influencer,
     promotionId: promo?.id ?? null,
     source,
-    couponCode: source === 'COUPON' ? promo.couponCode : null,
+    couponCode: source === 'COUPON' ? promo.couponCode : source === 'AD' ? ad.code : null,
     commissionRate,
     commissionAmount: percentOf(amount, commissionRate),
   };

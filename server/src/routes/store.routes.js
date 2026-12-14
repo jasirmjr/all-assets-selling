@@ -7,6 +7,7 @@ import { HttpError, notFound, parse } from '../lib/http.js';
 import { quote } from '../services/pricing.service.js';
 import { currentAnnouncement } from '../services/announcement.service.js';
 import { publicStatCounters } from '../services/statCounter.service.js';
+import { findActiveAdOffer } from '../services/adOffer.service.js';
 
 const router = Router();
 
@@ -55,6 +56,13 @@ router.get('/announcement', async (_req, res) => {
 router.get('/stat-cards', async (_req, res) => {
   res.set('Cache-Control', 'public, max-age=60');
   res.json({ counters: await publicStatCounters() });
+});
+
+/** Is this ad link (/?offer=CODE) switched on? The store then shows each pack's offer price. */
+router.get('/ad-offer/:code', rateLimit({ windowMs: 60 * 1000, limit: 60 }), async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const ad = await findActiveAdOffer(String(req.params.code).slice(0, 40));
+  res.json(ad ? { valid: true, code: ad.code } : { valid: false });
 });
 
 /** Records a visit from an influencer link. Called once when ?ref=CODE is seen. */

@@ -24,6 +24,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
       // Asked before payment so a buyer never pays twice for the same pack
       email: z.string().trim().toLowerCase().email().max(200).optional(),
       couponCode: z.string().trim().max(40).optional(),
+      adCode: z.string().trim().max(40).optional(), // from an ad link (/?offer=CODE)
       ref: z.string().max(40).optional(),
       visitorId: z.string().max(64).optional(),
     }),
@@ -42,6 +43,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
   const q = await quote({
     product,
     couponCode: data.couponCode || null,
+    adCode: data.adCode || null,
     refCode: data.ref,
     visitorId: data.visitorId,
   });
