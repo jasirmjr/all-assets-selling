@@ -51,7 +51,7 @@ export default function StatCards({ counters: given, className = '' }) {
   // One row per number: big number on the left, a thin label on the right, a hairline between rows
   return (
     <section ref={ref} aria-label="EditProKit in numbers" className={className}>
-      <ul className="divide-y divide-white/10 border-y border-white/10">
+      <ul className="divide-y divide-white/10">
         {counters.map((c) => (
           <li key={c.id} className="flex items-center gap-4 py-2.5 sm:gap-6 sm:py-3">
             <p className="num font-numbers min-w-[5.5rem] shrink-0 text-2xl leading-none font-extralight tracking-tight text-white tabular-nums sm:min-w-[7.5rem] sm:text-3xl">

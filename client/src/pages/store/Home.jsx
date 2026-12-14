@@ -1,13 +1,10 @@
 import { useMemo, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useFetch } from '../../hooks/useFetch';
 import { CATEGORIES, categoryLabel } from '../../lib/format';
 import ProductCard from '../../components/store/ProductCard';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { EmptyState, ErrorBox, Spinner } from '../../components/ui/Card';
-
-// Sort: plain text dropdown, no box
-const SELECT =
-  'cursor-pointer appearance-none bg-transparent pr-1 text-right text-sm font-medium text-violet-200/50 outline-none transition hover:text-white focus-visible:text-white [&>option]:bg-[#140b24] [&>option]:text-white';
 
 const SORTS = {
   featured: { label: 'Featured', fn: () => 0 },
@@ -55,12 +52,28 @@ export default function Home() {
     <>
       <section className="px-3 pb-12 pt-6 sm:px-5 sm:pt-8 lg:px-8">
         <h1 className="sr-only">Creator assets: AI skills, editing packs, motion templates and colour presets</h1>
-        {/* Filters: every category as plain text in one row (scrolls sideways when there are many), sort on the right */}
-        <div className="flex items-center gap-4 border-b border-white/10">
+        {/* Filters: sort on the left (only as wide as its text), then every category as plain text.
+            The category row scrolls sideways only when there are more than fit. */}
+        <div className="flex items-center border-b border-white/10">
+          <label className="relative inline-flex shrink-0 items-center gap-1 py-3 pr-4 text-sm font-semibold text-white">
+            <span className="whitespace-nowrap">{SORTS[sort].label}</span>
+            <ChevronDown size={14} className="text-violet-200/60" aria-hidden="true" />
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              aria-label="Sort by"
+              className="absolute inset-0 w-full cursor-pointer opacity-0 [&>option]:bg-[#140b24] [&>option]:text-white"
+            >
+              {Object.entries(SORTS).map(([k, s]) => (
+                <option key={k} value={k}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+          <span className="h-4 w-px shrink-0 bg-white/15" aria-hidden="true" />
           <div
             role="tablist"
             aria-label="Category"
-            className="flex min-w-0 flex-1 gap-6 overflow-x-auto py-3 [scrollbar-width:none] sm:gap-8 [&::-webkit-scrollbar]:hidden"
+            className="flex min-w-0 flex-1 gap-5 overflow-x-auto py-3 pl-4 [scrollbar-width:none] sm:gap-8 [&::-webkit-scrollbar]:hidden"
           >
             {tabs.map(([key, label]) => {
               const active = category === key;
@@ -80,11 +93,6 @@ export default function Home() {
               );
             })}
           </div>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" className={`${SELECT} shrink-0`}>
-            {Object.entries(SORTS).map(([k, s]) => (
-              <option key={k} value={k}>{s.label}</option>
-            ))}
-          </select>
         </div>
 
         <div className="h-4 sm:h-6" />
