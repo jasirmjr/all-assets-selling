@@ -51,7 +51,6 @@ export default function Home() {
   return (
     <>
       <section className="px-3 pb-12 pt-6 sm:px-5 sm:pt-8 lg:px-8">
-        <h1 className="sr-only">Creator assets: AI skills, editing packs, motion templates and colour presets</h1>
         {/* Filters: sort on the left (only as wide as its text), then every category as plain text.
             The category row scrolls sideways only when there are more than fit. */}
         <div className="flex items-center border-b border-white/10">

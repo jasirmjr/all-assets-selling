@@ -54,8 +54,24 @@ function StoreShell() {
         <div className={`mx-auto px-3 pt-4 empty:hidden sm:px-5 sm:pt-6 ${isLanding ? 'lg:px-8' : 'max-w-6xl'}`}>
           <OfferBanner onLiveChange={setOfferLive} />
         </div>
-        {/* Number rows set by the admin, at the top of the home page */}
-        {isLanding && <StatCards className="px-3 pt-4 sm:px-5 sm:pt-6 lg:px-8" />}
+        {/* Hero (home page only): description on the left, the admin's number rows on the right, two equal halves */}
+        {isLanding && (
+          <section className="px-3 pt-6 sm:px-5 sm:pt-10 lg:px-8">
+            <div className="grid items-center gap-6 md:grid-cols-2 md:gap-12">
+              <div className="min-w-0">
+                <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-violet-300/80 sm:text-xs">EditProKit · Creator assets</p>
+                <h1 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
+                  Everything you need to edit like a pro
+                </h1>
+                <p className="mt-4 max-w-xl text-sm font-light leading-relaxed text-violet-100/65 sm:text-base">
+                  AI skills, editing packs, motion templates and colour presets made for creators. Preview every pack before you buy, pay
+                  once and download instantly.
+                </p>
+              </div>
+              <StatCards className="min-w-0" />
+            </div>
+          </section>
+        )}
         <OfferLiveContext.Provider value={offerLive}>
           <Outlet />
         </OfferLiveContext.Provider>
