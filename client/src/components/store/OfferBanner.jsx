@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../../api/client';
 
 // Countdown offer card at the top of the store. Display only: it never changes a price.
 // It appears on its own at the offer's start time and disappears when the countdown ends.
+
+// True while a countdown offer is on screen: product cards then hide their "-x%" coupon badge
+export const OfferLiveContext = createContext(false);
+export const useOfferLive = () => useContext(OfferLiveContext);
 
 const pad = (n) => String(n).padStart(2, '0');
 
@@ -12,7 +16,8 @@ function parts(ms) {
 }
 
 /** `preview` = render this offer (admin preview) instead of loading the live one. */
-export default function OfferBanner({ preview, className = '' }) {
+/** `onLiveChange(bool)` is told whenever the banner appears or disappears. */
+export default function OfferBanner({ preview, onLiveChange, className = '' }) {
   const [data, setData] = useState(null); // { live, next }
   const offset = useRef(0); // server clock minus this device's clock, so a wrong phone clock doesn't matter
   const [now, setNow] = useState(Date.now());
@@ -67,6 +72,11 @@ export default function OfferBanner({ preview, className = '' }) {
     if (stale) load(); // the live/next pair changed: fetch the new state from the server
   }, [stale, load]);
 
+  const isLive = !!offer;
+  useEffect(() => {
+    onLiveChange?.(isLive);
+  }, [isLive, onLiveChange]);
+
   if (!offer) return null;
   const { d, h, m, s } = parts(new Date(offer.endsAt).getTime() - t);
   const units = [...(d > 0 ? [[d, d === 1 ? 'Day' : 'Days']] : []), [h, 'Hrs'], [m, 'Min'], [s, 'Sec']];
@@ -75,12 +85,12 @@ export default function OfferBanner({ preview, className = '' }) {
     <div
       role="region"
       aria-label="Limited-time offer"
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r from-violet-600 via-fuchsia-600 to-pink-600 p-4 text-white shadow-lg shadow-fuchsia-900/30 ring-1 ring-inset ring-white/15 sm:px-6 ${className}`}
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 via-blue-600 to-sky-500 p-4 text-white shadow-lg shadow-blue-900/40 ring-1 ring-inset ring-white/15 sm:px-6 ${className}`}
     >
       <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
       <div className="relative flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/75">Limited-time offer</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky-100/80">Limited-time offer</p>
           <p className="mt-0.5 font-display text-lg font-semibold leading-snug sm:text-xl">{offer.title}</p>
           {offer.message && <p className="mt-0.5 text-sm text-white/85">{offer.message}</p>}
         </div>
@@ -88,9 +98,9 @@ export default function OfferBanner({ preview, className = '' }) {
           {units.map(([v, label], i) => (
             <div key={label} className="flex items-center gap-1.5 sm:gap-2">
               {i > 0 && <span className="text-lg font-semibold text-white/60">:</span>}
-              <div className="min-w-[3.25rem] rounded-xl bg-black/20 px-2 py-1.5 text-center ring-1 ring-inset ring-white/15 backdrop-blur-sm">
+              <div className="min-w-[3.25rem] rounded-xl bg-blue-950/30 px-2 py-1.5 text-center ring-1 ring-inset ring-white/15 backdrop-blur-sm">
                 <p className="num text-xl font-bold tabular-nums leading-none sm:text-2xl">{pad(v)}</p>
-                <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-white/70">{label}</p>
+                <p className="mt-1 text-[10px] font-medium uppercase tracking-wide text-sky-100/75">{label}</p>
               </div>
             </div>
           ))}

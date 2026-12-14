@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFetch } from '../../hooks/useFetch';
 
-// Number cards above the store footer ("100+ Happy customers"). Set by the admin.
+// Number rows at the top of the store ("100+  Happy customers"). Set by the admin.
 // Each number counts up from 0 the first time the section scrolls into view.
 
 const DURATION = 1800; // ms
@@ -47,14 +47,14 @@ export default function StatCards({ counters: given, className = '' }) {
   }, [counters.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!counters.length) return null;
-  const cols = { 1: 'sm:grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-3' }[counters.length] || 'sm:grid-cols-2 lg:grid-cols-4';
 
+  // One row per number: big number on the left, a thin label on the right, a hairline between rows
   return (
     <section ref={ref} aria-label="EditProKit in numbers" className={className}>
-      <div className={`mx-auto grid max-w-5xl grid-cols-1 gap-3 sm:gap-4 ${cols}`}>
+      <ul className="divide-y divide-white/10 border-y border-white/10">
         {counters.map((c) => (
-          <div key={c.id} className="glass rounded-2xl px-5 py-6 text-center">
-            <p className="num font-numbers text-4xl font-extrabold tracking-tight text-white tabular-nums sm:text-5xl">
+          <li key={c.id} className="flex items-center gap-5 py-4 sm:gap-8 sm:py-5">
+            <p className="num font-numbers min-w-[8.5rem] shrink-0 text-[2.75rem] leading-none font-extrabold tracking-tight text-white tabular-nums sm:min-w-[14rem] sm:text-6xl">
               <span className="sr-only">{`${c.prefix || ''}${fmt.format(c.value)}${c.suffix || ''}`}</span>
               <span aria-hidden="true">
                 {c.prefix}
@@ -62,10 +62,10 @@ export default function StatCards({ counters: given, className = '' }) {
                 <span className="text-violet-300">{c.suffix}</span>
               </span>
             </p>
-            <p className="mt-2 text-sm font-medium text-violet-200/75">{c.label}</p>
-          </div>
+            <p className="min-w-0 text-xs font-light uppercase leading-relaxed tracking-[0.14em] text-violet-100/60 sm:text-sm">{c.label}</p>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }

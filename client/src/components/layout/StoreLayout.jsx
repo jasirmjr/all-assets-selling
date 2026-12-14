@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { OwnedProvider, useOwned } from '../../context/OwnedContext';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
-import OfferBanner from '../store/OfferBanner';
+import OfferBanner, { OfferLiveContext } from '../store/OfferBanner';
 import StatCards from '../store/StatCards';
 
 // Green store pages: light links on the dark green header. Landing page: violet night theme.
@@ -22,6 +23,7 @@ function StoreShell() {
   useReferralCapture();
   const { owned } = useOwned();
   const ownedCount = Object.keys(owned).length;
+  const [offerLive, setOfferLive] = useState(false);
   // The landing page uses the violet night theme; other store pages stay green
   const isLanding = useLocation().pathname === '/';
   const navLink = linkStyles[isLanding ? 'night' : 'dark'];
@@ -50,11 +52,13 @@ function StoreShell() {
       <main className="flex-1">
         {/* Countdown offer set by the admin (shows only while an offer is running) */}
         <div className={`mx-auto px-3 pt-4 empty:hidden sm:px-5 sm:pt-6 ${isLanding ? 'lg:px-8' : 'max-w-6xl'}`}>
-          <OfferBanner />
+          <OfferBanner onLiveChange={setOfferLive} />
         </div>
-        <Outlet />
-        {/* Number cards set by the admin, just above the footer (home page only) */}
-        {isLanding && <StatCards className="px-3 pb-14 pt-2 sm:px-5 lg:px-8" />}
+        {/* Number rows set by the admin, at the top of the home page */}
+        {isLanding && <StatCards className="px-3 pt-4 sm:px-5 sm:pt-6 lg:px-8" />}
+        <OfferLiveContext.Provider value={offerLive}>
+          <Outlet />
+        </OfferLiveContext.Provider>
       </main>
 
       <footer className={`border-t ${bar}`}>

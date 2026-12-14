@@ -3,11 +3,14 @@ import { CheckCircle2, Download, PlayCircle, ShoppingCart } from 'lucide-react';
 import { categoryLabel, formatINR } from '../../lib/format';
 import VideoPreview from './VideoPreview';
 import { useOwned } from '../../context/OwnedContext';
+import { useOfferLive } from './OfferBanner';
 
 /** Product card for the landing page (violet night theme: dark glass with violet accents). */
 export default function ProductCard({ product, onBuy, onCoupon, buying }) {
   // Offer price buyers get with any influencer's coupon
   const offer = product.couponPrice && product.couponPrice < product.price ? product.couponPrice : 0;
+  // While the countdown offer card is showing, the "-x%" badge is hidden
+  const offerLive = useOfferLive();
   const { owned } = useOwned();
   const ownedItem = owned[product.id];
   const ownedToken = ownedItem?.token;
@@ -36,7 +39,7 @@ export default function ProductCard({ product, onBuy, onCoupon, buying }) {
           {/* Price: actual price, plus the coupon offer when there is one (always one line) */}
           <div className="flex items-baseline gap-1.5 whitespace-nowrap sm:gap-2">
             <span className="shrink-0 text-lg font-bold tracking-tight text-white sm:text-xl">{formatINR(product.price)}</span>
-            {!ownedToken && offer > 0 && (
+            {!ownedToken && offer > 0 && !offerLive && (
               <span className="min-w-0 truncate text-[10px] font-semibold text-violet-300 sm:text-xs">
                 -{Math.round((1 - offer / product.price) * 100)}% with coupon
               </span>

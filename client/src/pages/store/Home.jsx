@@ -5,8 +5,9 @@ import ProductCard from '../../components/store/ProductCard';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { EmptyState, ErrorBox, Spinner } from '../../components/ui/Card';
 
+// Sort: plain text dropdown, no box
 const SELECT =
-  'h-10 truncate rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-medium text-white outline-none focus:border-violet-400 [&>option]:bg-[#140b24]';
+  'cursor-pointer appearance-none bg-transparent pr-1 text-right text-sm font-medium text-violet-200/50 outline-none transition hover:text-white focus-visible:text-white [&>option]:bg-[#140b24] [&>option]:text-white';
 
 const SORTS = {
   featured: { label: 'Featured', fn: () => 0 },
@@ -43,7 +44,7 @@ export default function Home() {
   const custom = Object.keys(counts)
     .filter((k) => k && !CATEGORIES[k])
     .sort((a, b) => a.localeCompare(b));
-  // Dropdown options
+  // Category row
   const tabs = [
     ['', 'All'],
     ...Object.entries(CATEGORIES).filter(([k]) => counts[k]),
@@ -52,31 +53,38 @@ export default function Home() {
 
   return (
     <>
-      <section className="px-3 pb-12 pt-4 sm:px-5 sm:pt-6 lg:px-8">
+      <section className="px-3 pb-12 pt-6 sm:px-5 sm:pt-8 lg:px-8">
         <h1 className="sr-only">Creator assets: AI skills, editing packs, motion templates and colour presets</h1>
-        {/* Filter toolbar: two fixed-size dropdowns, so new categories never make it wider */}
-        <div className="glass flex flex-wrap items-center gap-2 rounded-2xl p-3 sm:gap-4">
-          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-violet-200/60 sm:flex-none">
-            <span className="hidden whitespace-nowrap sm:inline">Category</span>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              aria-label="Category"
-              className={`${SELECT} w-full sm:w-60`}
-            >
-              {tabs.map(([key, label]) => (
-                <option key={key} value={key}>{label} ({counts[key] || 0})</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex min-w-0 flex-1 items-center gap-2 text-sm text-violet-200/60 sm:ml-auto sm:flex-none">
-            <span className="hidden whitespace-nowrap sm:inline">Sort by</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" className={`${SELECT} w-full sm:w-60`}>
-              {Object.entries(SORTS).map(([k, s]) => (
-                <option key={k} value={k}>{s.label}</option>
-              ))}
-            </select>
-          </label>
+        {/* Filters: every category as plain text in one row (scrolls sideways when there are many), sort on the right */}
+        <div className="flex items-center gap-4 border-b border-white/10">
+          <div
+            role="tablist"
+            aria-label="Category"
+            className="flex min-w-0 flex-1 gap-6 overflow-x-auto py-3 [scrollbar-width:none] sm:gap-8 [&::-webkit-scrollbar]:hidden"
+          >
+            {tabs.map(([key, label]) => {
+              const active = category === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setCategory(key)}
+                  className={`shrink-0 whitespace-nowrap text-sm transition ${
+                    active ? 'font-semibold text-white' : 'font-medium text-violet-200/40 hover:text-violet-100/80'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort by" className={`${SELECT} shrink-0`}>
+            {Object.entries(SORTS).map(([k, s]) => (
+              <option key={k} value={k}>{s.label}</option>
+            ))}
+          </select>
         </div>
 
         <div className="h-4 sm:h-6" />

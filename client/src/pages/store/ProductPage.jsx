@@ -7,6 +7,7 @@ import VideoPreview from '../../components/store/VideoPreview';
 import PackStrip, { otherPacks } from '../../components/store/PackStrip';
 import { useBuyNow } from '../../hooks/useBuyNow';
 import { useOwned } from '../../context/OwnedContext';
+import { useOfferLive } from '../../components/store/OfferBanner';
 import { api } from '../../api/client';
 import Button from '../../components/ui/Button';
 import { EmptyState, Spinner } from '../../components/ui/Card';
@@ -18,6 +19,7 @@ export default function ProductPage() {
 }
 
 function ProductView({ slug }) {
+  const offerLive = useOfferLive(); // countdown offer showing: hide the "-x%" badge
   const { data, loading, error } = useFetch(`/products/${slug}`);
   const { data: store } = useFetch('/products');
   const { owned } = useOwned();
@@ -124,9 +126,11 @@ function ProductView({ slug }) {
               <span>
                 Have a creator's coupon? Pay only <b>{formatINR(offer)}</b>
               </span>
-              <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-brand-100">
-                -{Math.round((1 - offer / p.price) * 100)}%
-              </span>
+              {!offerLive && (
+                <span className="shrink-0 rounded-full bg-brand-700 px-2 py-0.5 text-xs font-semibold text-brand-100">
+                  -{Math.round((1 - offer / p.price) * 100)}%
+                </span>
+              )}
             </button>
           )}
 
