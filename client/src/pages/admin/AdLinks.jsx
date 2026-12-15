@@ -9,18 +9,20 @@ import Badge from '../../components/ui/Badge';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
 import CopyField from '../../components/ui/CopyField';
-import { Input, Toggle } from '../../components/ui/Field';
+import { Input, Select, Toggle } from '../../components/ui/Field';
 import { useToast } from '../../components/ui/Toast';
 
-const linkFor = (code) => `${window.location.origin}/?offer=${code}`;
+const linkFor = (code, slug) => (slug ? `${window.location.origin}/p/${slug}?offer=${code}` : `${window.location.origin}/?offer=${code}`);
+const packHasOffer = (p) => Boolean(p?.couponPrice && p.couponPrice < p.price);
 
-/** Ad links (e.g. for Meta ads): visitors from the link pay each pack's offer price without typing a code. */
+/** Ad links (e.g. for Meta / Instagram ads): visitors from the link pay the pack's offer price without typing a code. */
 export default function AdLinks() {
   const toast = useToast();
   const { data, loading, error, reload } = useFetch('/admin/ad-offers');
   const [editing, setEditing] = useState(null); // null = closed, {} = new, row = edit
   const [busy, setBusy] = useState('');
   const rows = data?.adOffers || [];
+  const products = data?.products || [];
 
   const run = async (key, fn, done) => {
     setBusy(key);
@@ -36,9 +38,13 @@ export default function AdLinks() {
   };
 
   const toggle = (a) =>
-    run(a.id, () => api.put(`/admin/ad-offers/${a.id}`, { name: a.name, code: a.code, active: !a.active }), a.active ? 'Ad link switched off' : 'Ad link switched on');
+    run(
+      a.id,
+      () => api.put(`/admin/ad-offers/${a.id}`, { name: a.name, code: a.code, productId: a.productId || null, active: !a.active }),
+      a.active ? 'Ad link switched off' : 'Ad link switched on',
+    );
   const remove = (a) =>
-    confirm(`Delete the ad link "${a.name}"? People who open ${linkFor(a.code)} will pay full price.`) &&
+    confirm(`Delete the ad link "${a.name}"? People who open ${linkFor(a.code, a.product?.slug)} will pay full price.`) &&
     run(a.id, () => api.del(`/admin/ad-offers/${a.id}`), 'Ad link deleted');
 
   const columns = [
@@ -48,8 +54,22 @@ export default function AdLinks() {
       render: (a) => (
         <div className="min-w-[16rem] max-w-md">
           <p className="font-medium text-zinc-900">{a.name}</p>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            {a.product ? (
+              <>
+                Pack: <span className="font-medium text-zinc-700">{a.product.title}</span>{' '}
+                {packHasOffer(a.product) ? (
+                  <span className="text-emerald-700">· Offer {formatINR(a.product.couponPrice)}</span>
+                ) : (
+                  <span className="text-amber-700">· No offer price ({formatINR(a.product.price)})</span>
+                )}
+              </>
+            ) : (
+              'Entire website (all packs)'
+            )}
+          </p>
           <div className="mt-1.5">
-            <CopyField value={linkFor(a.code)} />
+            <CopyField value={linkFor(a.code, a.product?.slug)} />
           </div>
         </div>
       ),
@@ -83,7 +103,7 @@ export default function AdLinks() {
     <>
       <PageHeader
         title="Ad links"
-        description="Put one of these links in your Meta ad. Anyone who opens the store from it sees each pack's offer price and pays it automatically, with no coupon to type. Everyone else still pays full price."
+        description="Create links for your Meta / Instagram ads — either for one specific pack or the whole store. Anyone who opens the link sees the offer price automatically, with no coupon code to type."
       >
         <Button onClick={() => setEditing({})}><Plus size={16} /> New ad link</Button>
       </PageHeader>
@@ -109,6 +129,7 @@ export default function AdLinks() {
       </div>
       <AdLinkFormModal
         adLink={editing}
+        products={products}
         onClose={() => setEditing(null)}
         onSaved={() => {
           setEditing(null);
@@ -119,7 +140,7 @@ export default function AdLinks() {
   );
 }
 
-function AdLinkFormModal({ adLink, onClose, onSaved }) {
+function AdLinkFormModal({ adLink, products, onClose, onSaved }) {
   const toast = useToast();
   const open = Boolean(adLink);
   const isNew = open && !adLink.id;
@@ -132,10 +153,19 @@ function AdLinkFormModal({ adLink, onClose, onSaved }) {
   if (open && openedFor !== adLink) {
     setOpenedFor(adLink);
     setError(null);
-    setForm({ name: adLink.name || '', code: adLink.code || (isNew ? 'META' : ''), active: adLink.active ?? true });
+    setForm({
+      name: adLink.name || '',
+      code: adLink.code || '',
+      productId: adLink.productId || '',
+      active: adLink.active ?? true,
+    });
   }
   if (!open && openedFor) setOpenedFor(null);
   if (!open || !form) return null;
+
+  const productOptions =
+    adLink.product && !products.some((p) => p.id === adLink.product.id) ? [adLink.product, ...products] : products;
+  const selectedProduct = productOptions.find((p) => p.id === form.productId) || null;
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e?.target ? e.target.value : e }));
 
@@ -143,9 +173,15 @@ function AdLinkFormModal({ adLink, onClose, onSaved }) {
     e.preventDefault();
     setSaving(true);
     setError(null);
+    const payload = {
+      name: form.name.trim(),
+      code: form.code.trim().toUpperCase(),
+      productId: form.productId || null,
+      active: form.active,
+    };
     try {
-      if (isNew) await api.post('/admin/ad-offers', form);
-      else await api.put(`/admin/ad-offers/${adLink.id}`, form);
+      if (isNew) await api.post('/admin/ad-offers', payload);
+      else await api.put(`/admin/ad-offers/${adLink.id}`, payload);
       toast(isNew ? 'Ad link created' : 'Ad link saved');
       onSaved();
     } catch (err) {
@@ -170,19 +206,48 @@ function AdLinkFormModal({ adLink, onClose, onSaved }) {
     >
       <form id="ad-link-form" onSubmit={submit} className="space-y-4">
         <ErrorBox error={error} />
-        <Input label="Name" required maxLength={80} placeholder="Meta ads December" value={form.name} onChange={set('name')} hint="Only you see this." />
+        <Select label="Destination" value={form.productId} onChange={set('productId')}>
+          <option value="">Entire website (all packs)</option>
+          {productOptions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title} — {packHasOffer(p) ? `Offer ${formatINR(p.couponPrice)} (actual ${formatINR(p.price)})` : `${formatINR(p.price)} (no offer price)`}
+            </option>
+          ))}
+        </Select>
+        {selectedProduct && (
+          <div className={`rounded-xl px-3.5 py-2.5 text-xs ${packHasOffer(selectedProduct) ? 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200' : 'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200'}`}>
+            {packHasOffer(selectedProduct) ? (
+              <>
+                Opens directly on <b>{selectedProduct.title}</b> at the offer price <b>{formatINR(selectedProduct.couponPrice)}</b> (instead of {formatINR(selectedProduct.price)}), with no code to type.
+              </>
+            ) : (
+              <>
+                This pack does not have an offer price yet, so it will show {formatINR(selectedProduct.price)}. Set an offer price in Products anytime and this link will use it automatically.
+              </>
+            )}
+          </div>
+        )}
         <Input
-          label="Code"
-          required
+          label={isNew ? 'Label (optional)' : 'Label'}
+          required={!isNew}
+          maxLength={80}
+          placeholder={selectedProduct ? selectedProduct.title : 'Instagram reel ad'}
+          value={form.name}
+          onChange={set('name')}
+          hint="Only you see this. Leave blank to name it automatically."
+        />
+        <Input
+          label={isNew ? 'Custom code (optional)' : 'Code'}
+          required={!isNew}
           maxLength={30}
-          pattern="[A-Za-z0-9_\-]+"
-          placeholder="META"
+          pattern={code ? '[A-Za-z0-9_\\-]+' : undefined}
+          placeholder="Auto-generated if left blank"
           value={form.code}
           onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-          hint="Letters, numbers, - and _. Changing it breaks links already in ads."
+          hint={isNew ? 'No need to type a code — leave blank to auto-generate one.' : 'Letters, numbers, - and _. Changing it breaks links already in ads.'}
         />
         <p className="break-all text-xs text-zinc-500">
-          Link: <span className="font-mono text-zinc-800">{linkFor(code || 'CODE')}</span>
+          Link: <span className="font-mono text-zinc-800">{linkFor(code || 'AUTO', selectedProduct?.slug)}</span>
         </p>
         <Toggle label="Switched on" checked={form.active} onChange={set('active')} />
       </form>
