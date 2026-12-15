@@ -229,7 +229,6 @@ model StatCounter {
   label     String
   sortOrder Int      @default(0)
   active    Boolean  @default(true)
-  clicks    Int      @default(0) // times the link was opened (each ad click that reaches the store)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -261,6 +260,7 @@ model AdOffer {
   code      String   @unique // upper case, used in the link: /?offer=CODE
   name      String // admin's own note, e.g. "Meta ads December"
   active    Boolean  @default(true)
+  clicks    Int      @default(0) // times the link was opened (each ad click that reaches the store)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }

@@ -55,11 +55,21 @@ export function AdOfferProvider({ children }) {
       .then((r) => {
         if (r.valid) {
           // A fresh click restarts the 30 days; a repeat visit keeps the original date
-          if (fromUrl || !stored()) localStorage.setItem(KEY, JSON.stringify({ code: r.code, at: Date.now() }));
+          if (fromUrl || !stored()) {
+            try {
+              localStorage.setItem(KEY, JSON.stringify({ code: r.code, at: Date.now() }));
+            } catch {
+              /* ignore storage errors (e.g. private/restricted in-app browsers) */
+            }
+          }
           setCode(r.code);
         } else if (!fromUrl) {
           // Switched off or deleted in admin
-          localStorage.removeItem(KEY);
+          try {
+            localStorage.removeItem(KEY);
+          } catch {
+            /* ignore */
+          }
           setCode(null);
         }
       })

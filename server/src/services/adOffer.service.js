@@ -14,6 +14,7 @@ export function ensureAdOfferTable() {
         "code" TEXT NOT NULL,
         "name" TEXT NOT NULL,
         "active" BOOLEAN NOT NULL DEFAULT true,
+        "clicks" INTEGER NOT NULL DEFAULT 0,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updatedAt" TIMESTAMP(3) NOT NULL,
         CONSTRAINT "AdOffer_pkey" PRIMARY KEY ("id")
