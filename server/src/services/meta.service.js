@@ -8,7 +8,17 @@ import { prisma } from '../lib/prisma.js';
 import { env } from '../config/env.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
-const capiToken = () => process.env.META_CAPI_TOKEN || '';
+// Forgiving about how the token was pasted: spaces, line breaks, quotes or a "Bearer " prefix are removed.
+const capiToken = () =>
+  (process.env.META_CAPI_TOKEN || '')
+    .trim()
+    .replace(/^['"]+|['"]+$/g, '')
+    .trim()
+    .replace(/^bearer\s+/i, '')
+    .replace(/\s+/g, '');
+// What the token looks like, without revealing it: for the logs when Meta can't read it.
+const tokenShape = (t = capiToken()) =>
+  `token length ${t.length}, starts with "${t.slice(0, 3)}"${/[<>{}=();]/.test(t) ? ', contains code characters' : ''}`;
 export const capiConfigured = () => Boolean(capiToken());
 
 // The live database can't be reached by `prisma db push` from every machine, so the tables are
@@ -130,7 +140,10 @@ async function sendEvent({ name, eventId, time, sourceUrl, userData, customData 
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) console.error(`Meta Conversions API (${name})`, res.status, (await res.text()).slice(0, 300));
+    if (!res.ok) {
+      const text = (await res.text()).slice(0, 300);
+      console.error(`Meta Conversions API (${name})`, res.status, text, text.includes('"code":190') ? `[${tokenShape()}]` : '');
+    }
   } catch (e) {
     console.error(`Meta Conversions API (${name})`, e.message);
   }
