@@ -311,7 +311,7 @@ function MetaPixelCard() {
             {data?.capiConfigured ? (
               <>
                 <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-                <p className="text-zinc-700">Conversions API is on: purchases are also sent from the server, so sales count even when a browser blocks the Pixel.</p>
+                <p className="text-zinc-700">Conversions API is on: checkouts and purchases are also sent from the server, so sales count even when a browser blocks the Pixel.</p>
               </>
             ) : (
               <>

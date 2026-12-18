@@ -8,7 +8,7 @@ import { loadRazorpay } from '../lib/razorpay';
 import { getBuyerEmail, getOwnedToken } from '../lib/owned';
 import { useOwned } from '../context/OwnedContext';
 import { adPrice, useAdOffer } from '../context/AdOfferContext';
-import { metaCookies, metaValue, trackMeta } from '../lib/metaPixel';
+import { metaCookies, metaEventId, metaValue, setMetaUser, trackMeta } from '../lib/metaPixel';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
 import Button from '../components/ui/Button';
@@ -89,7 +89,9 @@ export function useBuyNow() {
     setBuyingId(product.id);
     const done = () => setBuyingId(null);
     const expected = coupon?.amount || (!couponCode && adP) || product.price;
-    trackMeta('InitiateCheckout', { content_ids: [product.id], content_name: product.title, content_type: 'product', num_items: 1, value: metaValue(expected), currency: 'INR' });
+    const checkoutEventId = metaEventId(); // the server sends the same InitiateCheckout with this id
+    setMetaUser({ em: buyerEmail });
+    trackMeta('InitiateCheckout', { content_ids: [product.id], content_name: product.title, content_type: 'product', num_items: 1, value: metaValue(expected), currency: 'INR' }, checkoutEventId);
     try {
       // Server decides the price, coupon discount and influencer attribution, and checks ownership
       const order = await api.post('/checkout/order', {
@@ -100,6 +102,7 @@ export function useBuyNow() {
         ref: getReferral() || undefined,
         visitorId: getVisitorId(),
         ...metaCookies(),
+        checkoutEventId,
         pageUrl: window.location.href,
       });
 

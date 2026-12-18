@@ -3,7 +3,9 @@ import { Link, Outlet, useLocation } from 'react-router';
 import { OwnedProvider, useOwned } from '../../context/OwnedContext';
 import { AdOfferProvider } from '../../context/AdOfferContext';
 import { api } from '../../api/client';
-import { initMetaPixel, trackMeta } from '../../lib/metaPixel';
+import { captureFbclid, initMetaPixel, trackMeta } from '../../lib/metaPixel';
+import { getVisitorId } from '../../lib/referral';
+import { getBuyerEmail } from '../../lib/owned';
 import { useReferralCapture } from '../../hooks/useReferralCapture';
 import OfferBanner, { OfferLiveContext } from '../store/OfferBanner';
 import StatCards from '../store/StatCards';
@@ -100,6 +102,8 @@ function StoreShell() {
 
 // Meta Pixel on store pages only (never in admin or the influencer dashboard): loads once with the
 // Pixel ID set in admin, then counts a PageView on every page change.
+// The ad click id is read now, before any page effect tidies the address bar.
+if (typeof window !== 'undefined') captureFbclid();
 let pixelRequested = false;
 function useMetaPixel() {
   const { pathname } = useLocation();
@@ -108,7 +112,7 @@ function useMetaPixel() {
     pixelRequested = true;
     api
       .get('/site-config')
-      .then((c) => initMetaPixel(c.metaPixelId))
+      .then((c) => initMetaPixel(c.metaPixelId, { external_id: getVisitorId(), em: getBuyerEmail() }))
       .catch(() => initMetaPixel(null));
   }, []);
   useEffect(() => {

@@ -9,7 +9,7 @@ import { razorpay, verifyPaymentSignature, verifyWebhookSignature } from '../lib
 import { quote } from '../services/pricing.service.js';
 import { loadOwnedMap, markOrderPaid } from '../services/order.service.js';
 import { sendAlreadyOwned, sendOrderLinksTo } from '../services/email.service.js';
-import { saveEventContext } from '../services/meta.service.js';
+import { saveEventContext, sendCheckoutToMeta } from '../services/meta.service.js';
 import { clearBuyerCookie, getBuyerEmailFromCookie, setBuyerCookie, verifyRestoreToken } from '../middleware/auth.js';
 
 const router = Router();
@@ -31,6 +31,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
       // Meta Pixel cookies + page, so the sale can be matched to the ad click
       fbp: z.string().max(200).optional(),
       fbc: z.string().max(500).optional(),
+      checkoutEventId: z.string().max(64).optional(), // the browser's InitiateCheckout event id
       pageUrl: z.string().max(1000).optional(),
     }),
     req.body,
@@ -51,6 +52,20 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
     adCode: data.adCode || null,
     refCode: data.ref,
     visitorId: data.visitorId,
+  });
+
+  // Server copy of the browser's InitiateCheckout, sent while Razorpay creates the order
+  const metaCheckout = sendCheckoutToMeta({
+    eventId: data.checkoutEventId,
+    product,
+    amount: q.amount,
+    email: data.email,
+    visitorId: data.visitorId,
+    fbp: data.fbp,
+    fbc: data.fbc,
+    ip: req.ip,
+    userAgent: req.get('user-agent')?.slice(0, 500),
+    sourceUrl: data.pageUrl,
   });
 
   const receipt = `rcpt_${crypto.randomBytes(8).toString('hex')}`;
@@ -97,6 +112,7 @@ router.post('/checkout/order', rateLimit({ windowMs: 60 * 1000, limit: 20 }), as
     userAgent: req.get('user-agent')?.slice(0, 500),
     sourceUrl: data.pageUrl,
   });
+  await metaCheckout; // never throws; on Vercel the function must finish it before replying
 
   res.json({
     orderId: order.id,

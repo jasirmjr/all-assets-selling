@@ -88,47 +88,38 @@ function hashPhone(p) {
   return sha256(d);
 }
 
-/**
- * Sends a Purchase to the Conversions API. Called once, when an order first becomes PAID.
- * Never throws: a tracking failure must not affect the buyer.
- */
-export async function sendPurchaseToMeta(order) {
+/** Meta's user_data: hashed email, phone, visitor id and country, plus the browser details. */
+function buildUserData({ email, phone, visitorId, fbp, fbc, ip, userAgent }) {
+  return Object.fromEntries(
+    Object.entries({
+      em: hashEmail(email) && [hashEmail(email)],
+      ph: hashPhone(phone) && [hashPhone(phone)],
+      external_id: visitorId ? [sha256(visitorId)] : undefined, // the Pixel sends the same visitor id
+      country: [sha256('in')],
+      fbp,
+      fbc,
+      client_ip_address: ip,
+      client_user_agent: userAgent,
+    }).filter(([, v]) => v),
+  );
+}
+
+/** Posts one event to the Conversions API. Never throws: tracking must not affect the buyer. */
+async function sendEvent({ name, eventId, time, sourceUrl, userData, customData }) {
   try {
-    if (!capiConfigured() || !order) return;
+    if (!capiConfigured()) return;
     const { pixelId, testEventCode } = await getMetaSettings();
     if (!pixelId) return;
-    const [ctx, product] = await Promise.all([
-      prisma.metaEventContext.findUnique({ where: { orderId: order.id } }).catch(() => null),
-      prisma.product.findUnique({ where: { id: order.productId }, select: { title: true, category: true } }),
-    ]);
-    const userData = Object.fromEntries(
-      Object.entries({
-        em: hashEmail(order.customerEmail) && [hashEmail(order.customerEmail)],
-        ph: hashPhone(order.customerPhone) && [hashPhone(order.customerPhone)],
-        external_id: order.visitorId ? [sha256(order.visitorId)] : undefined,
-        fbp: ctx?.fbp,
-        fbc: ctx?.fbc,
-        client_ip_address: ctx?.ip,
-        client_user_agent: ctx?.userAgent,
-      }).filter(([, v]) => v),
-    );
     const body = {
       data: [
         {
-          event_name: 'Purchase',
-          event_time: Math.floor((order.paidAt ? new Date(order.paidAt) : new Date()).getTime() / 1000),
-          event_id: order.id, // same id the browser Pixel uses, so Meta counts the sale once
+          event_name: name,
+          event_time: Math.floor((time ? new Date(time) : new Date()).getTime() / 1000),
+          event_id: eventId, // same id the browser Pixel uses, so Meta counts the event once
           action_source: 'website',
-          event_source_url: ctx?.sourceUrl || env.clientUrl,
+          event_source_url: sourceUrl || env.clientUrl,
           user_data: userData,
-          custom_data: {
-            currency: 'INR',
-            value: order.amount / 100,
-            content_ids: [order.productId],
-            content_type: 'product',
-            content_name: product?.title,
-            content_category: product?.category,
-          },
+          custom_data: customData,
         },
       ],
       ...(testEventCode ? { test_event_code: testEventCode } : {}),
@@ -139,8 +130,68 @@ export async function sendPurchaseToMeta(order) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     });
-    if (!res.ok) console.error('Meta Conversions API', res.status, (await res.text()).slice(0, 300));
+    if (!res.ok) console.error(`Meta Conversions API (${name})`, res.status, (await res.text()).slice(0, 300));
   } catch (e) {
-    console.error('Meta Conversions API', e.message);
+    console.error(`Meta Conversions API (${name})`, e.message);
+  }
+}
+
+/**
+ * Sends InitiateCheckout when a buyer starts paying. eventId comes from the browser, which sends
+ * its own copy with the same id. Without an id there is nothing to merge with, so nothing is sent.
+ */
+export async function sendCheckoutToMeta({ eventId, product, amount, email, visitorId, fbp, fbc, ip, userAgent, sourceUrl }) {
+  if (!eventId || !capiConfigured()) return;
+  await sendEvent({
+    name: 'InitiateCheckout',
+    eventId,
+    sourceUrl,
+    userData: buildUserData({ email, visitorId, fbp, fbc, ip, userAgent }),
+    customData: {
+      currency: 'INR',
+      value: amount / 100,
+      content_ids: [product.id],
+      content_type: 'product',
+      content_name: product.title,
+      content_category: product.category,
+      num_items: 1,
+    },
+  });
+}
+
+/** Sends a Purchase to the Conversions API. Called once, when an order first becomes PAID. */
+export async function sendPurchaseToMeta(order) {
+  try {
+    if (!capiConfigured() || !order) return;
+    const [ctx, product] = await Promise.all([
+      prisma.metaEventContext.findUnique({ where: { orderId: order.id } }).catch(() => null),
+      prisma.product.findUnique({ where: { id: order.productId }, select: { title: true, category: true } }),
+    ]);
+    await sendEvent({
+      name: 'Purchase',
+      eventId: order.id,
+      time: order.paidAt,
+      sourceUrl: ctx?.sourceUrl,
+      userData: buildUserData({
+        email: order.customerEmail,
+        phone: order.customerPhone,
+        visitorId: order.visitorId,
+        fbp: ctx?.fbp,
+        fbc: ctx?.fbc,
+        ip: ctx?.ip,
+        userAgent: ctx?.userAgent,
+      }),
+      customData: {
+        currency: 'INR',
+        value: order.amount / 100,
+        content_ids: [order.productId],
+        content_type: 'product',
+        content_name: product?.title,
+        content_category: product?.category,
+        num_items: 1,
+      },
+    });
+  } catch (e) {
+    console.error('Meta Conversions API (Purchase)', e.message);
   }
 }
